@@ -73,5 +73,15 @@
     "text1": "Enable screen rotation when launching the game?\n(Recommended for mobile devices)",
     "cancel": "Cancel",
     "sure": "Sure"
+  },
+  "userMessage": {
+    "custom": "Custom",
+    "upload": "Upload Skin",
+    "hint": "The skin file must be a 64×64 PNG image",
+    "emptyName": "Username cannot be empty",
+    "invalidSkin": "Invalid skin file: it must be a 64×64 PNG image",
+    "slimQuestion": "Use the slim model?",
+    "slimYes": "Slim",
+    "slimNo": "Classic"
   }
 }

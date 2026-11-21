@@ -1,0 +1,301 @@
+/* 开始界面右上角的用户入口：高度与顶部栏一致，宽度随头像和用户名变化 */
+#userEntrance {
+    position: absolute;
+    top: 0;
+    right: 1.25%;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    z-index: 1;
+    cursor: pointer;
+    font-family: 'Unifont', monospace;
+    color: #ffffff;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+
+/* 用户数据读取完成后再显示，避免先闪出随机默认名字 */
+#userEntrance.userEntranceReady {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#userEntrance:hover #userNameText {
+    text-decoration: underline;
+}
+
+#userNameText {
+    margin: 0;
+    max-width: 320px;
+    overflow: hidden;
+    font-size: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* 皮肤头像：来源图固定为 64×64，头像区域 (8, 8, 8, 8) 放大 8 倍后裁切 */
+.skinHeadBox {
+    position: relative;
+    flex: none;
+    background: rgba(0, 0, 0, 0.15);
+    image-rendering: pixelated;
+}
+
+/* 皮肤层和盔甲层各自裁切；外层不裁切，让盔甲层可以比皮肤层略大 */
+.skinBaseLayer,
+.skinArmorLayer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: inherit;
+    image-rendering: pixelated;
+}
+
+/* 头部盔甲层在源图中的位置：头部区域 (8, 8, 8, 8) 右移 32 像素 → (40, 8, 8, 8)
+   渲染尺寸放大 9/8，即比皮肤层宽、高各多 1 个源像素 */
+.skinArmorLayer {
+    transform: scale(1.125);
+    transform-origin: center center;
+}
+
+.skinHeadBox .skinHeadImage {
+    display: block;
+    width: 800%;
+    height: 800%;
+    /* 百分比外边距按容器宽度解析，正方形容器下横向纵向偏移一致 */
+    margin-left: -100%;
+    margin-top: -100%;
+    image-rendering: pixelated;
+}
+
+.skinHeadBox .skinArmorImage {
+    margin-left: -500%;
+}
+
+#profileImageBox {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+}
+
+/* 用户信息页 */
+#userMessagePage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    z-index: 10;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    color: #222222;
+}
+
+#backFromUserMessage {
+    position: absolute;
+    left: 2.5%;
+    top: 72px;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s ease;
+}
+
+#backFromUserMessage svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+#backFromUserMessage:hover {
+    color: #aaaaaa;
+}
+
+#userMessagePanel {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 440px;
+    max-width: calc(100% - 160px);
+    max-height: calc(100% - 160px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 32px 32px;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 10px;
+}
+
+#userMessageProfileRow {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+#userSkinPreviewBox {
+    width: 64px;
+    height: 64px;
+    box-sizing: content-box;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+#userNameField {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+#userNameInput {
+    width: 320px;
+    max-width: 100%;
+    padding: 2px 0;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 18px;
+    text-align: center;
+    color: #222222;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    outline: none;
+}
+
+#userMessageSkinField {
+    position: absolute;
+    left: 32px;
+    bottom: 32px;
+    max-width: calc(100% - 64px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+#userMessageSkinOptions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.userSkinOption,
+#userSkinUploadLabel {
+    display: inline-block;
+    padding: 2px 4px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 16px;
+    line-height: normal;
+    text-align: center;
+    color: #888888;
+    background: none;
+    border: none;
+    border-radius: 0;
+    appearance: none;
+    cursor: pointer;
+    user-select: none;
+    text-decoration: none;
+}
+
+#userSkinUploadLabel:hover {
+    text-decoration: underline;
+}
+
+.userSkinOption.selected {
+    color: #000000;
+}
+
+.userSkinOption:disabled {
+    cursor: not-allowed;
+}
+
+#userSkinFile {
+    display: none;
+}
+
+#userMessageUploadHint {
+    margin: 0;
+    font-size: 13px;
+    color: #555555;
+}
+
+#userMessageHint {
+    display: none;
+    margin: 0;
+    min-height: 20px;
+    font-size: 14px;
+    color: #b00020;
+}
+
+/* 上传皮肤后询问模型：独立于 userMessagePanel，绝对定位，默认隐藏 */
+#skinModelDialog {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 20;
+}
+
+#skinModelDialogBox {
+    min-width: 320px;
+    max-width: 80%;
+    padding: 24px 28px;
+    box-sizing: border-box;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    text-align: center;
+}
+
+#skinModelQuestion {
+    margin: 0 0 18px;
+    font-size: 16px;
+    color: #222222;
+}
+
+#skinModelOptions {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+}
+
+.skinModelOption {
+    padding: 2px 6px;
+    font-family: inherit;
+    font-size: 16px;
+    color: #888888;
+    background: none;
+    border: none;
+    border-radius: 0;
+    appearance: none;
+    cursor: pointer;
+}
+
+.skinModelOption:hover {
+    color: #000000;
+    text-decoration: underline;
+}

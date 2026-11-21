@@ -73,5 +73,15 @@
     "text1": "Bekräfta att skärmen ska roteras när spelet startar?\n(särskilt för mobilanvändare)",
     "cancel": "Avbryt",
     "sure": "OK"
+  },
+  "userMessage": {
+    "custom": "Anpassad",
+    "upload": "Ladda upp skin",
+    "hint": "Skin-filen måste vara en 64×64 PNG-bild",
+    "emptyName": "Användarnamnet får inte vara tomt",
+    "invalidSkin": "Ogiltig skin-fil: den måste vara en 64×64 PNG-bild",
+    "slimQuestion": "Använd den smala modellen?",
+    "slimYes": "Slim",
+    "slimNo": "Klassisk"
   }
 }

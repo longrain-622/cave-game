@@ -16,6 +16,7 @@
         @import url("/src/css/contentStyle/setting.css");
         @import url("/src/css/contentStyle/logo.css");
         @import url("/src/css/contentStyle/toast.css");
+        @import url("/src/css/contentStyle/userMessage.css");
         @import url("/src/css/gameStyle/gameloading.css");
         @import url("/src/css/gameStyle/GameRoom.css");
     </style>
@@ -27,9 +28,23 @@
         </div>
 
         <img id="bgimage" src="assets/images/dld/contentBG.png" draggable="false">
+        
+        <div id="titleElement">
+            <img id="contentIcon" src="assets/images/icon.png">
+            <p id="iconText" data-i18n="app.iconText"></p>
+        </div>
 
-        <img id="contentIcon" src="assets/images/icon.png">
-        <p id="iconText" data-i18n="app.iconText"></p>
+        <div id="userEntrance">
+            <p id="userNameText"></p>
+            <div id="profileImageBox" class="skinHeadBox">
+                <div class="skinBaseLayer">
+                    <img id="profileImage" class="skinHeadImage" src="assets/images/games/player/players.png" draggable="false" alt="">
+                </div>
+                <div class="skinArmorLayer">
+                    <img id="profileArmorImage" class="skinHeadImage skinArmorImage" src="assets/images/games/player/players.png" draggable="false" alt="">
+                </div>
+            </div>
+        </div>
 
         <div id="whiteBlock1">
             <div id="blockDot"></div>
@@ -136,6 +151,49 @@
             </div>
         </div>
 
+        <div id="userMessagePage">
+            <div id="backFromUserMessage" role="button" tabindex="0" aria-label="Back">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15.5 3.5 L7 12 L15.5 20.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"></path>
+                </svg>
+            </div>
+            <div id="userMessagePanel">
+                <div id="userMessageProfileRow">
+                    <div id="userSkinPreviewBox" class="skinHeadBox">
+                        <div class="skinBaseLayer">
+                            <img id="userSkinPreviewImage" class="skinHeadImage" src="assets/images/games/player/players.png" draggable="false" alt="">
+                        </div>
+                        <div class="skinArmorLayer">
+                            <img id="userSkinPreviewArmorImage" class="skinHeadImage skinArmorImage" src="assets/images/games/player/players.png" draggable="false" alt="">
+                        </div>
+                    </div>
+                    <div id="userNameField">
+                        <input id="userNameInput" type="text" autocomplete="off" spellcheck="false">
+                    </div>
+                </div>
+                <div id="userMessageSkinField">
+                    <p id="userMessageHint"></p>
+                    <div id="userMessageSkinOptions">
+                        <button type="button" id="userSkinSteve" class="userSkinOption">Steve</button>
+                        <button type="button" id="userSkinAlex" class="userSkinOption">Alex</button>
+                        <button type="button" id="userSkinCustom" class="userSkinOption" data-i18n="userMessage.custom"></button>
+                        <label id="userSkinUploadLabel" for="userSkinFile" data-i18n="userMessage.upload"></label>
+                        <input id="userSkinFile" type="file" accept="image/png,.png">
+                    </div>
+                    <p id="userMessageUploadHint" data-i18n="userMessage.hint"></p>
+                </div>
+            </div>
+            <div id="skinModelDialog">
+                <div id="skinModelDialogBox">
+                    <p id="skinModelQuestion" data-i18n="userMessage.slimQuestion"></p>
+                    <div id="skinModelOptions">
+                        <button type="button" id="skinModelSlim" class="skinModelOption" data-i18n="userMessage.slimYes"></button>
+                        <button type="button" id="skinModelClassic" class="skinModelOption" data-i18n="userMessage.slimNo"></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div id="toast">
             <p id="toast_text"></p>
             <p id="toast_cancel" data-i18n="toast.cancel"></p>
@@ -152,6 +210,7 @@
 
     <script type="module" src="/src/contentRoom/logoAnim.ts"></script>
     <script type="module" src="/src/contentRoom/content.ts"></script>
+    <script type="module" src="/src/contentRoom/userMessagePage.ts"></script>
     <script type="module" src="/src/contentRoom/setting.ts"></script>
     <script type="module" src="/src/main.ts"></script>
     <script type="module" src="/src/others/SetRoomSize.ts"></script>

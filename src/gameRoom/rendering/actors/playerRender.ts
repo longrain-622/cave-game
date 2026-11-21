@@ -14,6 +14,45 @@ import { isOnScreen } from '../../others/const.js';
 
 export let can_drawPlayer: boolean = false;
 
+/*
+    default model:
+        face: (8, 8) to (15, 15)
+        right of head (subjective): (0, 8) to (7, 15)
+        left of head (subjective): (16, 8) to (23, 15)
+        behind of head: (24, 8) to (31, 15)
+        front of body: (20, 20) to (27, 31)
+        left of body (subjective): (28, 20) to (31, 31)
+        right of body (subjective): (16, 20) to (19, 31)
+        behind of body: (32, 20) to (39, 31)
+        left leg (subjective): (20, 52) to (23, 63)
+        right of left leg (subjective): (16, 52) to (19, 63)
+        left of left leg (subjective): (24, 52) to (27, 63)
+        behind of left leg (subjective): (28, 52) to (31, 63)
+        left hand (subjective): (36, 52) to (39, 63)
+        left of left hand (subjective): (32, 52) to (35, 63)
+        right of left hand (subjective): (40, 52) to (43, 63)
+        behind of left hand (subjective): (44, 52) to (47, 63)
+        right leg (subjective): (4, 20) to (7, 31)
+        left of right leg (subjective): (8, 20) to (11, 31)
+        right of right leg (subjective): (0, 20) to (3, 31)
+        behind of right leg (subjective): (12, 20) to (15, 31)
+        right hand (subjective): (44, 20) to (47, 31)
+        left of right hand (subjective): (48, 20) to (51, 31)
+        right of right hand (subjective): (40, 20) to (43, 31)
+        behind of right hand (subjective):(52, 20) to (55, 31)
+    slim model:
+        right hand (subjective): (44, 20) to (46, 31)
+        left of right hand (subjective): (47, 20) to (50, 31)
+        beind of right hand (subjective): (51, 20) to (53, 31)
+        Just apply the same transformation to the left hand according to the pattern.
+        The rest is the same as the default model
+    The point for the head armor layer is the head point shifted 32 squares to the right.
+    The armor points of the right leg, body, and right hand are equal to the points of the right leg, body, and right hand moved down 16 units.
+    The left leg armor layer needs to move 16 spaces to the left.
+    The left-hand armor layer needs to move 16 slots to the right
+
+*/
+
 interface PlayerParts {
     container: PIXI.Container;
     head: PIXI.Sprite;

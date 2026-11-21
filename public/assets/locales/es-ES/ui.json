@@ -73,5 +73,15 @@
     "text1": "¿Confirmas girar la pantalla al iniciar el juego?\n(Preparado especialmente para usuarios móviles)",
     "cancel": "Cancelar",
     "sure": "Aceptar"
+  },
+  "userMessage": {
+    "custom": "Personalizado",
+    "upload": "Subir aspecto",
+    "hint": "El archivo de aspecto debe ser una imagen PNG de 64×64",
+    "emptyName": "El nombre de usuario no puede estar vacío",
+    "invalidSkin": "Archivo de aspecto no válido: debe ser una imagen PNG de 64×64",
+    "slimQuestion": "¿Usar el modelo slim?",
+    "slimYes": "Slim",
+    "slimNo": "Clásico"
   }
 }

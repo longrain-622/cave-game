@@ -73,5 +73,15 @@
     "text1": "ゲーム開始時に画面を回転しますか？\n(モバイルユーザー向け)",
     "cancel": "キャンセル",
     "sure": "確定"
+  },
+  "userMessage": {
+    "custom": "カスタム",
+    "upload": "スキンをアップロード",
+    "hint": "スキンファイルは 64×64 の PNG 画像である必要があります",
+    "emptyName": "ユーザー名を空にすることはできません",
+    "invalidSkin": "無効なスキンファイル：64×64 の PNG 画像である必要があります",
+    "slimQuestion": "slim モデルを使用しますか？",
+    "slimYes": "Slim",
+    "slimNo": "Classic"
   }
 }

@@ -73,5 +73,15 @@
     "text1": "Bildschirmrotation beim Starten des Spiels bestätigen?\n(für mobile Nutzer gedacht)",
     "cancel": "Abbrechen",
     "sure": "OK"
+  },
+  "userMessage": {
+    "custom": "Benutzerdefiniert",
+    "upload": "Skin hochladen",
+    "hint": "Die Skin-Datei muss ein 64×64-PNG-Bild sein",
+    "emptyName": "Der Benutzername darf nicht leer sein",
+    "invalidSkin": "Ungültige Skin-Datei: Sie muss ein 64×64-PNG-Bild sein",
+    "slimQuestion": "Slim-Modell verwenden?",
+    "slimYes": "Slim",
+    "slimNo": "Klassisch"
   }
 }

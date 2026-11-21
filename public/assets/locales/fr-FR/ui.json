@@ -73,5 +73,15 @@
     "text1": "Confirmer la rotation de l'écran au lancement du jeu ?\n(Spécialement pour les utilisateurs mobiles)",
     "cancel": "Annuler",
     "sure": "Confirmer"
+  },
+  "userMessage": {
+    "custom": "Personnalisé",
+    "upload": "Importer une apparence",
+    "hint": "Le fichier d’apparence doit être une image PNG de 64×64",
+    "emptyName": "Le nom d’utilisateur ne peut pas être vide",
+    "invalidSkin": "Fichier d’apparence invalide : ce doit être une image PNG de 64×64",
+    "slimQuestion": "Utiliser le modèle slim ?",
+    "slimYes": "Slim",
+    "slimNo": "Classique"
   }
 }

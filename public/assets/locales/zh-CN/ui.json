@@ -73,5 +73,15 @@
     "text1": "确认开启游戏时旋转屏幕?\n(专门为移动端用户准备)",
     "cancel": "取消",
     "sure": "确定"
+  },
+  "userMessage": {
+    "custom": "自定义",
+    "upload": "上传皮肤",
+    "hint": "皮肤文件必须是 64×64 的 PNG 图片",
+    "emptyName": "用户名不能为空",
+    "invalidSkin": "皮肤文件无效：必须是 64×64 的 PNG 图片",
+    "slimQuestion": "是否使用 slim 模型？",
+    "slimYes": "Slim",
+    "slimNo": "Classic"
   }
 }
