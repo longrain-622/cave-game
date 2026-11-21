@@ -2,6 +2,7 @@ import { Room, ServerError } from '@colyseus/core';
 import type { Client } from '@colyseus/core';
 import type {
     InventoryStateMessage,
+    LanPlayerProfile,
     PlayerInputMessage,
     PlayerJoinMessage,
     PlayerLeaveMessage,
@@ -16,6 +17,39 @@ import type {
 // 主进程是 CJS，shared/netProtocol.ts 在 "type": "module" 下会编译为 ESM，
 // 因此运行时常量在 CJS 侧各自声明；类型仍然复用 shared。
 const MAX_LAN_CLIENTS: number = 4;
+const MAX_USERNAME_LENGTH: number = 32;
+const MAX_CUSTOM_SKIN_LENGTH: number = 2 * 1024 * 1024;
+const CUSTOM_SKIN_PREFIX: string = 'data:image/png;base64,';
+
+// 加入参数来自不可信的客户端：只保留合法字段，非法值回退默认外观
+function sanitizeProfile(raw: any, fallbackName: unknown): LanPlayerProfile {
+    const source: any = raw !== null && typeof raw === 'object' ? raw : null;
+    const rawName: unknown = source !== null && typeof source.username === 'string'
+        ? source.username
+        : fallbackName;
+    const trimmedName: string = typeof rawName === 'string' ? rawName.trim() : '';
+    const username: string = (trimmedName === '' ? 'Player' : trimmedName).slice(0, MAX_USERNAME_LENGTH);
+
+    let skin: number = 0;
+    let customSkin: string | null = null;
+    if (source !== null && source.skin === 1) {
+        skin = 1;
+    } else if (source !== null
+        && source.skin === 2
+        && typeof source.customSkin === 'string'
+        && source.customSkin.startsWith(CUSTOM_SKIN_PREFIX)
+        && source.customSkin.length <= MAX_CUSTOM_SKIN_LENGTH) {
+        skin = 2;
+        customSkin = source.customSkin;
+    }
+
+    return {
+        username: username,
+        skin: skin,
+        customSkin: customSkin,
+        isCustomSkinSlim: skin === 2 && source !== null && source.isCustomSkinSlim === true,
+    };
+}
 
 interface LanRoomCreateOptions {
     hostToken: string;
@@ -31,6 +65,8 @@ export class CaveRoom extends Room {
     private worldName: string = '';
     private hostSessionId: string = '';
     private hostClient: Client | null = null;
+    // 旁观者的外观资料：只在内存中保存，房间销毁即释放，不落盘
+    private profiles: Map<string, LanPlayerProfile> = new Map();
 
     onCreate(options: LanRoomCreateOptions): void {
         if (!options || typeof options.hostToken !== 'string' || options.hostToken === '') {
@@ -154,8 +190,13 @@ export class CaveRoom extends Room {
             return;
         }
 
-        const name: string = options && typeof options.name === 'string' ? options.name : 'Player';
-        this.sendToHost('peer:join', { sessionId: client.sessionId, name: name });
+        const profile: LanPlayerProfile = sanitizeProfile(options?.profile, options?.name);
+        this.profiles.set(client.sessionId, profile);
+        this.sendToHost('peer:join', {
+            sessionId: client.sessionId,
+            name: profile.username,
+            profile: profile,
+        });
     }
 
     onLeave(client: Client): void {
@@ -167,6 +208,7 @@ export class CaveRoom extends Room {
             return;
         }
 
+        this.profiles.delete(client.sessionId);
         this.sendToHost('peer:leave', { sessionId: client.sessionId });
     }
 

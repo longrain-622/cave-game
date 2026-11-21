@@ -7,7 +7,8 @@ import { textStyle1 } from '../constants/pixiStyles.js';
 import { getContentApp, showArchiveSurface, showStartSurface } from './contentRenderer.js';
 import { apioxNet } from '../apiox/net.js';
 import { setReadingWorld } from '../gameRoom/gameState.js';
-import { setLanPlayers, setNetRole } from '../gameRoom/session.js';
+import { setLanPlayers, setLanProfiles, setNetRole } from '../gameRoom/session.js';
+import { getLanProfile, loadUserMessage } from '../user/user.js';
 import { version } from '../constants/generic.js';
 import type { WorldArchive } from '../types/worldArchive.js';
 import type { LanEvent, LanSnapshot, LanWorldEntry } from '../../shared/netProtocol.js';
@@ -361,6 +362,7 @@ async function enterWorldFromSnapshot(
     setWorldName(snapshot.name);
     setReadingWorld(toWorldArchive(snapshot));
     setLanPlayers(snapshot.players ?? []);
+    setLanProfiles(snapshot.profiles ?? []);
     setNetRole('client', sessionId);
     enteredGame = true;
     enterGameCallback();
@@ -387,13 +389,18 @@ async function joinLanTarget(
     setStatus(getText('multiplayer.connecting') + ' ' + address + ':' + String(port));
 
     try {
+        // 等用户资料加载完成后再上报，避免用随机默认名字/皮肤加入房间
+        await loadUserMessage();
+
         // 上一局的网络事件不能带进新会话（尤其 host:stop / player:leave）
         apioxNet.clearEventLog();
+        const profile = getLanProfile();
         const result = await apioxNet.join({
             address: address,
             port: port,
             gameVersion: version,
-            playerName: 'Player',
+            playerName: profile.username,
+            profile: profile,
             roomId: roomId,
         });
         await enterWorldFromSnapshot(result.snapshot, result.sessionId);

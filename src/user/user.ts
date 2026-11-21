@@ -1,6 +1,7 @@
 import localforage from 'localforage';
 import { getRandomInt } from '../constants/utils.js';
 import { log } from '../apiox/method.js';
+import type { LanPlayerProfile } from '../../shared/netProtocol.js';
 
 export enum skinState {
     steve, alex, custom
@@ -21,8 +22,10 @@ export interface SettingMessage {
 
 const USER_MESSAGE_KEY: string = 'userMessage';
 const CUSTOM_SKIN_PREFIX: string = 'data:image/png;base64,';
+const USERNAME_MAX_LENGTH: number = 32;
 
 let saveQueue: Promise<void> | null = null;
+let loadPromise: Promise<UserMessage> | null = null;
 
 // 当前用户数据：内存中的唯一来源，修改后调用 saveUserMessage 落盘
 export const userMessage: UserMessage = {
@@ -138,8 +141,33 @@ function applyStoredUserMessage(stored: Partial<UserMessage>): boolean {
     return changed;
 }
 
+/** 生成跨进程传输的玩家资料；只有 custom 皮肤才携带 PNG 数据 */
+export function getLanProfile(): LanPlayerProfile {
+    const username: string = userMessage.username.trim().slice(0, USERNAME_MAX_LENGTH);
+    const customSkin: string | null = userMessage.skin === skinState.custom ? userMessage.customSkin : null;
+    const skin: skinState = customSkin === null && userMessage.skin === skinState.custom
+        ? skinState.steve
+        : userMessage.skin;
+
+    return {
+        username: username === '' ? 'Player' : username,
+        skin: skin,
+        customSkin: customSkin,
+        isCustomSkinSlim: userMessage.isCustomSkinSlim,
+    };
+}
+
 /** 从 localforage 读取用户数据；读不到或数据损坏时恢复默认值并写回 */
-export async function loadUserMessage(): Promise<UserMessage> {
+export function loadUserMessage(): Promise<UserMessage> {
+    // 多处会同时等待用户数据（开始界面、加入房间、进入游戏）；共用同一次加载，
+    // 避免后一次读取把刚修改的内存数据覆盖回旧值。
+    if (loadPromise === null) {
+        loadPromise = loadUserMessageOnce();
+    }
+    return loadPromise;
+}
+
+async function loadUserMessageOnce(): Promise<UserMessage> {
     try {
         const stored: Partial<UserMessage> | null = await localforage.getItem<Partial<UserMessage>>(USER_MESSAGE_KEY);
         if (stored === null) {

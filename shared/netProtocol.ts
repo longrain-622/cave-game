@@ -33,6 +33,25 @@ export interface LanSlot {
     durability: number;
 }
 
+/**
+ * 玩家外观资料：客户端加入房间前上报，服务端只在内存保存（不落盘），
+ * 随后原样转给主机并由主机同步给所有客户端。
+ */
+export interface LanPlayerProfile {
+    username: string;
+    /** 0 = steve，1 = alex，2 = custom（与 user.ts 的 skinState 数值一致）。 */
+    skin: number;
+    /** 自定义皮肤的 PNG data URL；仅 skin === 2 时有效。 */
+    customSkin: string | null;
+    isCustomSkinSlim: boolean;
+}
+
+/** 某个玩家的外观资料；快照里用它一次性下发所有在场玩家。 */
+export interface LanPlayerProfileEntry {
+    playerId: string;
+    profile: LanPlayerProfile;
+}
+
 /** 单个玩家在网络上的权威状态。 */
 export interface LanPlayerState {
     playerId: string;
@@ -100,6 +119,8 @@ export interface LanSnapshot {
         y: number;
     };
     players: LanPlayerState[];
+    /** 所有在场玩家的用户名/皮肤；加入时一次性下发，不随每帧状态重复发送。 */
+    profiles: LanPlayerProfileEntry[];
     inventory: {
         items: LanSlot[];
     };
@@ -117,6 +138,7 @@ export interface PlayerStatesMessage {
 export interface PlayerJoinMessage {
     type: 'player:join';
     player: LanPlayerState;
+    profile: LanPlayerProfile;
 }
 
 export interface PlayerLeaveMessage {
@@ -198,6 +220,8 @@ export interface JoinOptions {
     port: number;
     gameVersion: string;
     playerName: string;
+    /** 加入前上报的外观资料，服务端只存内存。 */
+    profile: LanPlayerProfile;
     /** 局域网列表里的房间 id；有值时用 joinById，避免客户端意外创建新房间。 */
     roomId?: string;
 }
@@ -209,10 +233,10 @@ export interface JoinResult {
 }
 
 export type LanEvent =
-    | { type: 'peer:join'; sessionId: string; name: string }
+    | { type: 'peer:join'; sessionId: string; name: string; profile: LanPlayerProfile }
     | { type: 'peer:leave'; sessionId: string }
     | { type: 'players:state'; players: LanPlayerState[] }
-    | { type: 'player:join'; player: LanPlayerState }
+    | { type: 'player:join'; player: LanPlayerState; profile: LanPlayerProfile }
     | { type: 'player:leave'; playerId: string }
     | { type: 'player:input'; sessionId: string; input: PlayerInputState }
     | { type: 'player:respawn'; sessionId: string }

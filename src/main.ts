@@ -2,6 +2,7 @@
 import { contentLoop, _room_ } from './contentRoom/content.js';
 import { loadScripts } from './LoadScripts.js';
 import { isClient } from './gameRoom/session.js';
+import { loadUserMessage } from './user/user.js';
 import { Ticker } from 'pixi.js';
 
 let gameLoopFn: ((delta: number) => void) | null = null;
@@ -11,6 +12,7 @@ let loading: boolean = false;
 async function ensureGameLoaded(): Promise<void> {
     if (gameLoaded || loading) {return;}
     loading = true;
+    await loadUserMessage(); // 渲染层与开房逻辑会直接读取本地用户名/皮肤
     await loadScripts(); // Load all modules
     const gameModule = await import('./gameRoom/game.js');
     gameLoopFn = gameModule.gameLoop;

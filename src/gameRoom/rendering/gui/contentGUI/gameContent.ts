@@ -10,6 +10,7 @@ import * as PIXI from 'pixi.js';
 import { version } from '../../../../constants/generic.js';
 import { apioxNet } from '../../../../apiox/net.js';
 import { isClient } from '../../../session.js';
+import { getLanProfile } from '../../../../user/user.js';
 import { worldName } from '../../../world.js';
 
 // 按钮尺寸
@@ -165,7 +166,7 @@ async function toggleLanHost(): Promise<void> {
         const result = await apioxNet.startHost({
             worldName: worldName,
             gameVersion: version,
-            hostName: 'Host',
+            hostName: getLanProfile().username,
         });
         isHosting = true;
         hostingAddress = (result.addresses[0] ?? '127.0.0.1') + ':' + String(result.port);

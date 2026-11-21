@@ -7,12 +7,15 @@ import { inventory, widgets } from '../gui/gameGUI/inventory.js';
 import { clock } from '../nature/sky.js';
 import { chunk, palette, setWorldStateListener, setChunkCreateListener, world, place_meeting } from '../world.js';
 import type { BlockPos } from '../world.js';
-import { setNetRole } from '../session.js';
+import { setNetRole, setPlayerProfile, getPlayerProfile, removePlayerProfile, clearPlayerProfiles } from '../session.js';
+import { getLanProfile } from '../../user/user.js';
 import { HOST_PLAYER_ID, PlayerInputState } from '../../../shared/netProtocol.js';
 import type {
     HostToServerMessage,
     InventoryStateMessage,
     LanEvent,
+    LanPlayerProfile,
+    LanPlayerProfileEntry,
     LanPlayerState,
     LanSnapshot,
     PlayerStatesMessage,
@@ -92,6 +95,21 @@ function buildPlayerList(): LanPlayerState[] {
     return players;
 }
 
+function buildProfileList(): LanPlayerProfileEntry[] {
+    const entries: LanPlayerProfileEntry[] = [];
+    const hostProfile: LanPlayerProfile | null = getPlayerProfile(HOST_PLAYER_ID);
+    if (hostProfile !== null) {
+        entries.push({ playerId: HOST_PLAYER_ID, profile: hostProfile });
+    }
+    for (const remote of remotePlayers.values()) {
+        const profile: LanPlayerProfile | null = getPlayerProfile(remote.id);
+        if (profile !== null) {
+            entries.push({ playerId: remote.id, profile: profile });
+        }
+    }
+    return entries;
+}
+
 function buildSnapshot(self: Players): LanSnapshot {
     const archive = buildWorldArchive(true);
 
@@ -110,6 +128,7 @@ function buildSnapshot(self: Players): LanSnapshot {
             y: self.y,
         },
         players: buildPlayerList(),
+        profiles: buildProfileList(),
         inventory: archive.inventory,
     };
 }
@@ -292,11 +311,13 @@ function handleEvent(event: LanEvent): void {
         unknownInputSessions.delete(event.sessionId);
         const remote: Players = spawnRemotePlayer(event.sessionId);
         remotePlayers.set(event.sessionId, remote);
+        setPlayerProfile(event.sessionId, event.profile);
         notifyPeerCount();
         sendSnapshotTo(event.sessionId);
         send({
             type: 'player:join',
             player: makePlayerState(remote, remote.id, 0),
+            profile: event.profile,
         });
         sendPlayerStates();
         return;
@@ -305,6 +326,7 @@ function handleEvent(event: LanEvent): void {
     if (event.type === 'peer:leave') {
         if (!remotePlayers.has(event.sessionId)) {return;}
         remotePlayers.delete(event.sessionId);
+        removePlayerProfile(event.sessionId);
         clearRemoteInputQueue(event.sessionId);
         unknownInputSessions.delete(event.sessionId);
         peerCount = Math.max(0, peerCount - 1);
@@ -336,6 +358,8 @@ export function startHosting(onPeerCount?: PeerCountListener): void {
     resetInputConsumedFlag();
     sentPaletteLength = palette.length; // 客户端加入时拿到的快照已带调色板；之后的增量只在调色板增长时下发
     peerCountListener = onPeerCount ?? null;
+    clearPlayerProfiles();
+    setPlayerProfile(HOST_PLAYER_ID, getLanProfile());
     setNetRole('host');
 
     offEvents = apioxNet.onEvent(handleEvent, true);
@@ -394,6 +418,7 @@ export function stopHosting(): void {
     sentPaletteLength = -1;
     peerCount = 0;
     peerCountListener = null;
+    clearPlayerProfiles();
     apioxNet.clearEventLog();
     setNetRole('single');
 }

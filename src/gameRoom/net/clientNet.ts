@@ -8,11 +8,12 @@ import { Slots } from '../gui/gameGUI/inventoryConfig.js';
 import { clock } from '../nature/sky.js';
 import { chunk, isOutOfBounds, lightPos, loadPalette, pushChunkToWorld, world } from '../world.js';
 import { offsetElements } from '../nature/offsetElements.js';
-import { getLanPlayers, getSessionId } from '../session.js';
+import { getLanPlayers, getLanProfiles, getSessionId, setPlayerProfile, removePlayerProfile, clearPlayerProfiles } from '../session.js';
 import { uistate } from '../gui/uiState.js';
 import type {
     InventoryStateMessage,
     LanEvent,
+    LanPlayerProfile,
     LanPlayerState,
     WorldChunkMessage,
     WorldDiffMessage,
@@ -176,9 +177,10 @@ function applyPlayerState(state: LanPlayerState): void {
     }
 }
 
-function applyPlayerJoin(state: LanPlayerState): void {
+function applyPlayerJoin(state: LanPlayerState, profile: LanPlayerProfile): void {
     if (state.playerId === getSessionId()) {return;}
 
+    setPlayerProfile(state.playerId, profile);
     const remote: Players = ensureRemote(state.playerId);
     applyPlayerFields(remote, state);
     remote.x = state.x;
@@ -191,6 +193,7 @@ function applyPlayerLeave(playerId: string): void {
     remotePlayers.delete(playerId);
     remoteTargets.delete(playerId);
     remoteSeen.delete(playerId);
+    removePlayerProfile(playerId);
 }
 
 function applyInventoryState(message: InventoryStateMessage): void {
@@ -246,7 +249,7 @@ function handleEvent(event: LanEvent): void {
             }
             break;
         case 'player:join':
-            applyPlayerJoin(event.player);
+            applyPlayerJoin(event.player, event.profile);
             break;
         case 'player:leave':
             applyPlayerLeave(event.playerId);
@@ -285,6 +288,11 @@ export function startClientNet(): void {
     predictionHistory.clear();
     latestPredictedTick = 0;
     lastHostHp = player.hp;
+
+    clearPlayerProfiles();
+    for (const entry of getLanProfiles()) {
+        setPlayerProfile(entry.playerId, entry.profile);
+    }
 
     const ownId: string | null = getSessionId();
     if (ownId !== null) {player.id = ownId;}
@@ -350,6 +358,7 @@ export function stopClientNet(): void {
     remotePlayers.clear();
     remoteTargets.clear();
     remoteSeen.clear();
+    clearPlayerProfiles();
     apioxNet.clearEventLog();
 }
 

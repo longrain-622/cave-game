@@ -11,6 +11,9 @@ import { isTool } from '../../dropped/itemIds.js';
 import { itemTextures } from '../items/itemTextures.js';
 import { flipDraw } from '../../dropped/items.js';
 import { isOnScreen } from '../../others/const.js';
+import { getPlayerProfile } from '../../session.js';
+import { getLanProfile, skinState } from '../../../user/user.js';
+import type { LanPlayerProfile } from '../../../../shared/netProtocol.js';
 
 export let can_drawPlayer: boolean = false;
 
@@ -50,63 +53,231 @@ export let can_drawPlayer: boolean = false;
     The armor points of the right leg, body, and right hand are equal to the points of the right leg, body, and right hand moved down 16 units.
     The left leg armor layer needs to move 16 spaces to the left.
     The left-hand armor layer needs to move 16 slots to the right
-
 */
 
-interface PlayerParts {
-    container: PIXI.Container;
-    head: PIXI.Sprite;
-    body: PIXI.Sprite;
-    leftArm: PIXI.Sprite;
-    rightArm: PIXI.Sprite;
-    leftLeg: PIXI.Sprite;
-    rightLeg: PIXI.Sprite;
-    taking: PIXI.Sprite;
+interface ResolvedSkin {
+    url: string;
+    slim: boolean;
+    /** 贴图缓存身份：同一皮肤（含 slim 标记）复用同一套切片 */
+    key: string;
 }
 
-interface PlayerTextures {
+/** 一套 64×64 皮肤图集按经典/slim 模型切出来的部位贴图；盔甲层比对应皮肤部位宽 1 个源像素 */
+export interface SkinTextures {
+    key: string;
+    slim: boolean;
     head: PIXI.Texture;
     body: PIXI.Texture;
     leftArm: PIXI.Texture;
     rightArm: PIXI.Texture;
-    leg: PIXI.Texture;
+    leftLeg: PIXI.Texture;
+    rightLeg: PIXI.Texture;
+    helmet: PIXI.Texture;
+    bodyArmor: PIXI.Texture;
+    leftArmArmor: PIXI.Texture;
+    rightArmArmor: PIXI.Texture;
+    leftLegArmor: PIXI.Texture;
+    rightLegArmor: PIXI.Texture;
 }
 
-let playerTextures: PlayerTextures | null = null;
+interface PlayerParts {
+    container: PIXI.Container;
+    head: PIXI.Sprite;
+    helmet: PIXI.Sprite;
+    body: PIXI.Sprite;
+    bodyArmor: PIXI.Sprite;
+    leftArm: PIXI.Container;
+    rightArm: PIXI.Container;
+    leftLeg: PIXI.Container;
+    rightLeg: PIXI.Container;
+    taking: PIXI.Sprite;
+    skinKey: string;
+    slim: boolean;
+}
+
+interface NameTag {
+    container: PIXI.Container;
+    background: PIXI.Graphics;
+    label: PIXI.Text;
+    width: number;
+    height: number;
+    username: string;
+}
+
+const STEVE_SKIN_URL: string = 'assets/images/games/player/players.png';
+const ALEX_SKIN_URL: string = 'assets/images/games/player/players_slim.png';
+const STEVE_SKIN_KEY: string = 'steve';
+const NAME_TAG_PADDING: number = 4;
+const NAME_TAG_MARGIN: number = 4;
+const NAME_TAG_ALPHA: number = 0.5;
+
+let localProfile: LanPlayerProfile = createDefaultProfile();
 let localParts: PlayerParts | null = null;
 const remoteParts: Map<string, PlayerParts> = new Map();
-const playerTextureUrl: string = 'assets/images/games/player/players.png';
 
-function createPlayerParts(): PlayerParts {
-    const textures: PlayerTextures = playerTextures as PlayerTextures;
+const skinTextureCache: Map<string, SkinTextures> = new Map();
+const resolvedSkins: WeakMap<LanPlayerProfile, ResolvedSkin> = new WeakMap();
+
+// 名字标签单独一层：不放进会被 applyLightTint 压暗的玩家容器
+const nameTagLayer: PIXI.Container = new PIXI.Container();
+const nameTags: Map<string, NameTag> = new Map();
+const nameTagStyle: PIXI.TextStyle = new PIXI.TextStyle({
+    fontFamily: 'Unifont',
+    fontSize: 16,
+    fill: '#ffffff',
+});
+
+function createDefaultProfile(): LanPlayerProfile {
+    return {
+        username: 'Player',
+        skin: skinState.steve,
+        customSkin: null,
+        isCustomSkinSlim: false,
+    };
+}
+
+function resolveSkin(profile: LanPlayerProfile | null): ResolvedSkin {
+    if (profile === null) {
+        return { url: STEVE_SKIN_URL, slim: false, key: STEVE_SKIN_KEY };
+    }
+
+    const cached: ResolvedSkin | undefined = resolvedSkins.get(profile);
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    let resolved: ResolvedSkin;
+    if (profile.skin === skinState.alex) {
+        resolved = { url: ALEX_SKIN_URL, slim: true, key: 'alex' };
+    } else if (profile.skin === skinState.custom
+        && typeof profile.customSkin === 'string'
+        && profile.customSkin !== '') {
+        const slim: boolean = profile.isCustomSkinSlim;
+        resolved = {
+            url: profile.customSkin,
+            slim: slim,
+            key: (slim ? 'custom-slim:' : 'custom-classic:') + profile.customSkin,
+        };
+    } else {
+        resolved = { url: STEVE_SKIN_URL, slim: false, key: STEVE_SKIN_KEY };
+    }
+
+    resolvedSkins.set(profile, resolved);
+    return resolved;
+}
+
+function sliceSkinTextures(baseTexture: PIXI.BaseTexture, slim: boolean, key: string): SkinTextures {
+    baseTexture.scaleMode = PIXI.SCALE_MODES.NEAREST;
+    const armWidth: number = slim ? 3 : 4;
+    return {
+        key: key,
+        slim: slim,
+        head: new PIXI.Texture(baseTexture, new PIXI.Rectangle(8, 8, 8, 8)),
+        body: new PIXI.Texture(baseTexture, new PIXI.Rectangle(20, 20, 8, 12)),
+        leftArm: new PIXI.Texture(baseTexture, new PIXI.Rectangle(44, 20, armWidth, 12)),
+        rightArm: new PIXI.Texture(baseTexture, new PIXI.Rectangle(36, 52, armWidth, 12)),
+        leftLeg: new PIXI.Texture(baseTexture, new PIXI.Rectangle(4, 20, 4, 12)),
+        rightLeg: new PIXI.Texture(baseTexture, new PIXI.Rectangle(20, 52, 4, 12)),
+        helmet: new PIXI.Texture(baseTexture, new PIXI.Rectangle(40, 8, 8, 8)),
+        bodyArmor: new PIXI.Texture(baseTexture, new PIXI.Rectangle(20, 36, 8, 12)),
+        leftArmArmor: new PIXI.Texture(baseTexture, new PIXI.Rectangle(44, 36, armWidth, 12)),
+        rightArmArmor: new PIXI.Texture(baseTexture, new PIXI.Rectangle(52, 52, armWidth, 12)),
+        leftLegArmor: new PIXI.Texture(baseTexture, new PIXI.Rectangle(4, 36, 4, 12)),
+        rightLegArmor: new PIXI.Texture(baseTexture, new PIXI.Rectangle(4, 52, 4, 12)),
+    };
+}
+
+/** 按玩家资料解析并缓存皮肤贴图；贴图加载失败时回退 Steve */
+export function getSkinTextures(profile: LanPlayerProfile | null): SkinTextures {
+    const resolved: ResolvedSkin = resolveSkin(profile);
+    const cached: SkinTextures | undefined = skinTextureCache.get(resolved.key);
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    const baseTexture: PIXI.BaseTexture = PIXI.BaseTexture.from(resolved.url);
+    const textures: SkinTextures = sliceSkinTextures(baseTexture, resolved.slim, resolved.key);
+    skinTextureCache.set(resolved.key, textures);
+
+    if (!baseTexture.valid && resolved.key !== STEVE_SKIN_KEY) {
+        baseTexture.once('error', (): void => {
+            console.warn('load player skin error, falling back to steve', resolved.url.slice(0, 64));
+            // 缓存换成 Steve 后 key 会变化，渲染层下一帧会据此重建部件
+            skinTextureCache.set(resolved.key, getSkinTextures(null));
+        });
+    }
+
+    return textures;
+}
+
+function createPlayerParts(textures: SkinTextures): PlayerParts {
+    const armWidth: number = textures.slim ? 12 : 16;
+    // 盔甲层比皮肤部位宽 1 个源像素（×4 倍像素缩放）
+    const armorArmWidth: number = (textures.slim ? 4 : 5) * 4;
+    // 盔甲袖子的中心在手臂中点，slim 手臂更窄，中心相应内移
+    const leftSleeveX: number = textures.slim ? -6 : -8;
+    const rightSleeveX: number = textures.slim ? 6 : 8;
 
     const head = new PIXI.Sprite(textures.head);
     head.width = 32; head.height = 32;
     head.position.set(16, 0);
 
+    const helmet = new PIXI.Sprite(textures.helmet);
+    helmet.width = 36; helmet.height = 32;
+    helmet.anchor.set(0.5, 0);
+    helmet.position.set(32, 0);
+
     const body = new PIXI.Sprite(textures.body);
     body.width = 32; body.height = 48;
     body.position.set(16, 32);
 
-    const leftArm = new PIXI.Sprite(textures.leftArm);
-    leftArm.width = 16; leftArm.height = 48;
-    leftArm.anchor.set(1, 0);
+    const bodyArmor = new PIXI.Sprite(textures.bodyArmor);
+    bodyArmor.width = 36; bodyArmor.height = 48;
+    bodyArmor.anchor.set(0.5, 0);
+    bodyArmor.position.set(32, 32);
+
+    // 手臂/腿用容器包住皮肤层和盔甲层，旋转时两层一起摆动
+    const leftArm = new PIXI.Container();
     leftArm.position.set(16, 32);
+    const leftArmSkin = new PIXI.Sprite(textures.leftArm);
+    leftArmSkin.width = armWidth; leftArmSkin.height = 48;
+    leftArmSkin.anchor.set(1, 0);
+    const leftArmArmor = new PIXI.Sprite(textures.leftArmArmor);
+    leftArmArmor.width = armorArmWidth; leftArmArmor.height = 48;
+    leftArmArmor.anchor.set(0.5, 0);
+    leftArmArmor.position.set(leftSleeveX, 0);
+    leftArm.addChild(leftArmSkin, leftArmArmor);
 
-    const rightArm = new PIXI.Sprite(textures.rightArm);
-    rightArm.width = 16; rightArm.height = 48;
-    rightArm.anchor.set(0, 0);
+    const rightArm = new PIXI.Container();
     rightArm.position.set(48, 32);
+    const rightArmSkin = new PIXI.Sprite(textures.rightArm);
+    rightArmSkin.width = armWidth; rightArmSkin.height = 48;
+    rightArmSkin.anchor.set(0, 0);
+    const rightArmArmor = new PIXI.Sprite(textures.rightArmArmor);
+    rightArmArmor.width = armorArmWidth; rightArmArmor.height = 48;
+    rightArmArmor.anchor.set(0.5, 0);
+    rightArmArmor.position.set(rightSleeveX, 0);
+    rightArm.addChild(rightArmSkin, rightArmArmor);
 
-    const leftLeg = new PIXI.Sprite(textures.leg);
-    leftLeg.width = 16; leftLeg.height = 48;
-    leftLeg.anchor.set(0.5, 0);
+    const leftLeg = new PIXI.Container();
     leftLeg.position.set(24, 80);
+    const leftLegSkin = new PIXI.Sprite(textures.leftLeg);
+    leftLegSkin.width = 16; leftLegSkin.height = 48;
+    leftLegSkin.anchor.set(0.5, 0);
+    const leftLegArmor = new PIXI.Sprite(textures.leftLegArmor);
+    leftLegArmor.width = 20; leftLegArmor.height = 48;
+    leftLegArmor.anchor.set(0.5, 0);
+    leftLeg.addChild(leftLegSkin, leftLegArmor);
 
-    const rightLeg = new PIXI.Sprite(textures.leg);
-    rightLeg.width = 16; rightLeg.height = 48;
-    rightLeg.anchor.set(0.5, 0);
+    const rightLeg = new PIXI.Container();
     rightLeg.position.set(40, 80);
+    const rightLegSkin = new PIXI.Sprite(textures.rightLeg);
+    rightLegSkin.width = 16; rightLegSkin.height = 48;
+    rightLegSkin.anchor.set(0.5, 0);
+    const rightLegArmor = new PIXI.Sprite(textures.rightLegArmor);
+    rightLegArmor.width = 20; rightLegArmor.height = 48;
+    rightLegArmor.anchor.set(0.5, 0);
+    rightLeg.addChild(rightLegSkin, rightLegArmor);
 
     const taking = new PIXI.Sprite(PIXI.Texture.EMPTY);
     taking.anchor.set(0.5);
@@ -114,49 +285,30 @@ function createPlayerParts(): PlayerParts {
 
     const container = new PIXI.Container();
 
-    container.addChild(head, body, leftArm, rightArm, leftLeg, rightLeg, taking);
+    // 腿在身体下层，避免摆腿时盖住躯干
+    container.addChild(leftLeg, rightLeg, body, bodyArmor, head, helmet, leftArm, rightArm, taking);
     app.stage.addChild(container);
     container.zIndex = 3;
 
-    return { container, head, body, leftArm, rightArm, leftLeg, rightLeg, taking };
-}
-
-// 贴图加载完成后构建玩家各部位纹理和本地玩家容器
-function initPlayerParts(baseTexture: PIXI.BaseTexture): void {
-    if (playerTextures !== null) {return;}
-
-    baseTexture.scaleMode = PIXI.SCALE_MODES.NEAREST;
-
-    playerTextures = {
-        head: new PIXI.Texture(baseTexture, new PIXI.Rectangle(8, 8, 8, 8)),
-        body: new PIXI.Texture(baseTexture, new PIXI.Rectangle(20, 20, 8, 12)),
-        leftArm: new PIXI.Texture(baseTexture, new PIXI.Rectangle(44, 20, 4, 12)),
-        rightArm: new PIXI.Texture(baseTexture, new PIXI.Rectangle(36, 52, 4, 12)),
-        leg: new PIXI.Texture(baseTexture, new PIXI.Rectangle(20, 52, 4, 12)),
+    return {
+        container, head, helmet, body, bodyArmor, leftArm, rightArm, leftLeg, rightLeg, taking,
+        skinKey: textures.key,
+        slim: textures.slim,
     };
-
-    localParts = createPlayerParts();
-    can_drawPlayer = true;
 }
 
-// 加载玩家贴图：BaseTexture.from 命中缓存时实例已加载完毕（valid=true），
-// 'loaded' 事件不会再触发，此时必须直接构建，否则玩家会一直不显示
-function loadPlayerTexture(): void {
-    const baseTexture: PIXI.BaseTexture = PIXI.BaseTexture.from(playerTextureUrl);
-    if (baseTexture.valid) {
-        initPlayerParts(baseTexture);
-    } else {
-        baseTexture.once('loaded', (): void => {
-            initPlayerParts(baseTexture);
-        });
-        baseTexture.once('error', (_baseTexture: PIXI.BaseTexture, event: ErrorEvent): void => {
-            console.error('load player texture error', event);
-        });
+function rebuildPlayerParts(current: PlayerParts | null, textures: SkinTextures): PlayerParts {
+    if (current !== null) {
+        app.stage.removeChild(current.container);
+        current.container.destroy({ children: true });
     }
+    return createPlayerParts(textures);
 }
 
-// 手末端偏移向量 (8, 48) 的长度 旋转不改变长度，外推用常量避免每帧开方
-const tipLen: number = Math.hypot(8, 48);
+// 手末端偏移向量的长度随 slim/经典手臂宽度变化
+function handTipLength(parts: PlayerParts): number {
+    return Math.hypot(parts.slim ? 6 : 8, 48);
+}
 
 // 更新本地玩家手持物品显示
 function updateTakingItem(parts: PlayerParts): void {
@@ -199,10 +351,12 @@ function updateTakingItem(parts: PlayerParts): void {
         else if (!player.rightOnMouse && !player.isRotateRighthand) {armAngle = handAngle;}
     }
 
-    // 与手末端中心相对锚点的偏移
+    // 与手末端中心相对锚点的偏移；slim 手臂更窄，手末端要相应内移
+    const armHalfWidth: number = parts.slim ? 6 : 8;
+    const tipLen: number = handTipLength(parts);
     const armX: number = player.rightOnMouse ? 48 : 16;
     const armY: number = 32;
-    const tipX: number = player.rightOnMouse ? 8 : -8;
+    const tipX: number = player.rightOnMouse ? armHalfWidth : -armHalfWidth;
     const tipY: number = 48;
 
     // 手末端中心（旋转后的位置）
@@ -244,6 +398,58 @@ function updateLimbs(parts: PlayerParts, target: Players): void {
     parts.rightLeg.rotation = legAngle;
 }
 
+function createNameTag(username: string): NameTag {
+    const label: PIXI.Text = new PIXI.Text(username, nameTagStyle);
+    label.position.set(NAME_TAG_PADDING, NAME_TAG_PADDING);
+
+    const background: PIXI.Graphics = new PIXI.Graphics();
+    const container: PIXI.Container = new PIXI.Container();
+    container.addChild(background, label);
+    nameTagLayer.addChild(container);
+
+    return { container, background, label, width: 0, height: 0, username: username };
+}
+
+function layoutNameTag(tag: NameTag): void {
+    tag.width = Math.ceil(tag.label.width) + NAME_TAG_PADDING * 2;
+    tag.height = Math.ceil(tag.label.height) + NAME_TAG_PADDING * 2;
+    tag.background.clear();
+    tag.background.beginFill(0x000000, NAME_TAG_ALPHA);
+    tag.background.drawRect(0, 0, tag.width, tag.height);
+    tag.background.endFill();
+}
+
+function removeNameTag(playerId: string): void {
+    const tag: NameTag | undefined = nameTags.get(playerId);
+    if (tag === undefined) {return;}
+
+    nameTagLayer.removeChild(tag.container);
+    tag.container.destroy({ children: true });
+    nameTags.delete(playerId);
+}
+
+function hideNameTag(playerId: string): void {
+    const tag: NameTag | undefined = nameTags.get(playerId);
+    if (tag !== undefined) {tag.container.visible = false;}
+}
+
+// 只在其他玩家头顶显示名字；单人模式 remotePlayers 为空，自然不显示
+function updateNameTag(playerId: string, username: string, drawX: number, drawY: number): void {
+    let tag: NameTag | undefined = nameTags.get(playerId);
+    if (tag === undefined) {
+        tag = createNameTag(username);
+        nameTags.set(playerId, tag);
+        layoutNameTag(tag);
+    } else if (tag.username !== username) {
+        tag.username = username;
+        tag.label.text = username;
+        layoutNameTag(tag);
+    }
+
+    tag.container.visible = true;
+    tag.container.position.set(drawX + 32 - tag.width / 2, drawY - tag.height - NAME_TAG_MARGIN);
+}
+
 function updateRemotePlayerRender(target: Players): void {
     const drawX: number = player.screen_x + target.x - player.x;
     const drawY: number = player.screen_y + target.y - player.y;
@@ -251,12 +457,15 @@ function updateRemotePlayerRender(target: Players): void {
     if (!isOnScreen(drawX, drawY, target.width, target.height)) {
         const offscreenParts: PlayerParts | undefined = remoteParts.get(target.id);
         if (offscreenParts !== undefined) {offscreenParts.container.visible = false;}
+        hideNameTag(target.id);
         return;
     }
 
+    const profile: LanPlayerProfile | null = getPlayerProfile(target.id);
+    const textures: SkinTextures = getSkinTextures(profile);
     let parts: PlayerParts | undefined = remoteParts.get(target.id);
-    if (parts === undefined) {
-        parts = createPlayerParts();
+    if (parts === undefined || parts.skinKey !== textures.key) {
+        parts = rebuildPlayerParts(parts ?? null, textures);
         remoteParts.set(target.id, parts);
     }
 
@@ -265,10 +474,18 @@ function updateRemotePlayerRender(target: Players): void {
     parts.container.visible = true;
     applyLightTint(parts.container, target.x + 32, target.y + 64);
     updateLimbs(parts, target);
+
+    const username: string = profile !== null && profile.username !== '' ? profile.username : 'Player';
+    updateNameTag(target.id, username, drawX, drawY);
 }
 
 export function updatePlayerRender(): void {
-    if (!can_drawPlayer || localParts === null) {return;}
+    if (!can_drawPlayer) {return;}
+
+    const localTextures: SkinTextures = getSkinTextures(localProfile);
+    if (localParts === null || localParts.skinKey !== localTextures.key) {
+        localParts = rebuildPlayerParts(localParts, localTextures);
+    }
 
     updateTakingItem(localParts);
 
@@ -285,10 +502,17 @@ export function updatePlayerRender(): void {
         app.stage.removeChild(parts.container);
         parts.container.destroy({ children: true });
         remoteParts.delete(playerId);
+        removeNameTag(playerId);
     }
 }
 
 function main(): void {
-    loadPlayerTexture();
+    localProfile = getLanProfile();
+
+    nameTagLayer.zIndex = 4;
+    app.stage.addChild(nameTagLayer);
+
+    localParts = createPlayerParts(getSkinTextures(localProfile));
+    can_drawPlayer = true;
 }
 main();

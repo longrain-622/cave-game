@@ -23,6 +23,7 @@ import type {
     JoinOptions,
     JoinResult,
     LanEvent,
+    LanPlayerProfile,
     LanSnapshot,
     LanWorldEntry,
 } from '../../shared/netProtocol.js';
@@ -136,10 +137,19 @@ export async function startHost(options: HostStartOptions): Promise<HostStartRes
         room.onMessage('peer:join', (message: any): void => {
             spectatorCount += 1;
             updateHostBroadcastPlayers(1 + spectatorCount);
+            const profile: LanPlayerProfile | null = message?.profile !== null && typeof message?.profile === 'object'
+                ? message.profile
+                : null;
             emitEvent({
                 type: 'peer:join',
                 sessionId: String(message?.sessionId ?? ''),
-                name: String(message?.name ?? 'Player'),
+                name: String(message?.name ?? profile?.username ?? 'Player'),
+                profile: profile ?? {
+                    username: String(message?.name ?? 'Player'),
+                    skin: 0,
+                    customSkin: null,
+                    isCustomSkinSlim: false,
+                },
             });
         });
         room.onMessage('peer:leave', (message: any): void => {
@@ -281,6 +291,7 @@ export async function joinRoom(options: JoinOptions): Promise<JoinResult> {
     const joinPayload = {
         version: options.gameVersion,
         name: options.playerName,
+        profile: options.profile,
     };
     // 只有主机可以创建房间；客户端必须加入已有房间，否则会触发 onCreate 的 hostToken 校验。
     const room: ClientRoom = options.roomId
@@ -292,7 +303,19 @@ export async function joinRoom(options: JoinOptions): Promise<JoinResult> {
     room.onMessage('player:join', (message: any): void => {
         const player = message?.player;
         if (player === null || typeof player !== 'object') {return;}
-        emitEvent({ type: 'player:join', player: player });
+        const profile: LanPlayerProfile | null = message?.profile !== null && typeof message?.profile === 'object'
+            ? message.profile
+            : null;
+        emitEvent({
+            type: 'player:join',
+            player: player,
+            profile: profile ?? {
+                username: 'Player',
+                skin: 0,
+                customSkin: null,
+                isCustomSkinSlim: false,
+            },
+        });
     });
     room.onMessage('player:leave', (message: any): void => {
         const playerId: string = String(message?.playerId ?? '');

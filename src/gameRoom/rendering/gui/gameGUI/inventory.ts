@@ -10,6 +10,8 @@ import { itemTextures } from '../../items/itemTextures.js';
 import { selecting, resetSlotSelection, setSelectedIndex, setCraftingSelection } from '../../../gui/gameGUI/inventory.js';
 import { hitTestSlot } from '../../../gui/gameGUI/gameGuiState.js';
 import { ensureGuiMounted, inventoryContainer, widgetContainer, floatContainer } from '../application.js';
+import { getSkinTextures } from '../../actors/playerRender.js';
+import { getLanProfile } from '../../../../user/user.js';
 import * as PIXI from 'pixi.js';
 
 // pixiJS
@@ -197,30 +199,46 @@ export function initInventoryUI() {
     bookSprite.visible = false;
     inventoryContainer.addChild(bookSprite);
 
-    // 玩家预览（用多个 Sprite 组装）
+    // 玩家预览（用多个 Sprite 组装）：使用本地玩家当前皮肤，与世界中的人物一致
     playerPreviewContainer = new PIXI.Container();
     playerPreviewContainer.visible = false;
     const scale: number = 1.6;
     const offsetx: number = -4, offsety: number = 16;
     const baseX: number = invenX + 112 * scale + offsetx;
     const baseY: number = invenY + 28 * scale + offsety;
-    // 与 player.ts 共享同一个 BaseTexture 实例（BaseTexture.from 幂等命中缓存，避免重复加载与帧覆盖）
-    const playerBaseTex = PIXI.BaseTexture.from('assets/images/games/player/players.png');
-    function createPlayerPart(sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): PIXI.Sprite {
+    const skinTextures = getSkinTextures(getLanProfile());
+    const armWidth: number = skinTextures.slim ? 12 : 16;
+    const armorArmWidth: number = armWidth + 4; // 盔甲层比皮肤部位宽 1 个源像素（×4 倍像素缩放）
+    function createPlayerPart(tex: PIXI.Texture, dx: number, dy: number, dw: number, dh: number): PIXI.Sprite {
         // 辅助函数：创建身体部位的 Sprite
-        const tex = new PIXI.Texture(playerBaseTex, new PIXI.Rectangle(sx, sy, sw, sh));
         const sprite = new PIXI.Sprite(tex);
         sprite.position.set(dx, dy);
         sprite.width = dw;
         sprite.height = dh;
         return sprite;
     }
-    playerPreviewContainer.addChild(createPlayerPart(8, 8, 8, 8, baseX, baseY, 32 * scale, 32 * scale)); //头
-    playerPreviewContainer.addChild(createPlayerPart(20, 20, 8, 12, baseX, baseY + 32 * scale, 32 * scale, 48 * scale)); //身体
-    playerPreviewContainer.addChild(createPlayerPart(44, 20, 4, 12, baseX + 32 * scale, baseY + 32 * scale, 16 * scale, 48 * scale)); //右手
-    playerPreviewContainer.addChild(createPlayerPart(36, 52, 4, 12, baseX - 16 * scale, baseY + 32 * scale, 16 * scale, 48 * scale)); //左手
-    playerPreviewContainer.addChild(createPlayerPart(20, 52, 4, 12, baseX, baseY + 80 * scale, 16 * scale, 48 * scale)); //左腿
-    playerPreviewContainer.addChild(createPlayerPart(20, 52, 4, 12, baseX + 16 * scale, baseY + 80 * scale, 16 * scale, 48 * scale)); //右腿
+    function createArmorPart(tex: PIXI.Texture, centerX: number, dy: number, dw: number, dh: number): PIXI.Sprite {
+        // 盔甲层比皮肤宽 1 个源像素，用 center 对齐皮肤部位中心
+        const sprite = new PIXI.Sprite(tex);
+        sprite.anchor.set(0.5, 0);
+        sprite.position.set(centerX, dy);
+        sprite.width = dw;
+        sprite.height = dh;
+        return sprite;
+    }
+    // 腿在身体下层
+    playerPreviewContainer.addChild(createPlayerPart(skinTextures.leftLeg, baseX, baseY + 80 * scale, 16 * scale, 48 * scale)); //左腿
+    playerPreviewContainer.addChild(createArmorPart(skinTextures.leftLegArmor, baseX + 8 * scale, baseY + 80 * scale, 20 * scale, 48 * scale)); //左腿盔甲
+    playerPreviewContainer.addChild(createPlayerPart(skinTextures.rightLeg, baseX + 16 * scale, baseY + 80 * scale, 16 * scale, 48 * scale)); //右腿
+    playerPreviewContainer.addChild(createArmorPart(skinTextures.rightLegArmor, baseX + 24 * scale, baseY + 80 * scale, 20 * scale, 48 * scale)); //右腿盔甲
+    playerPreviewContainer.addChild(createPlayerPart(skinTextures.body, baseX, baseY + 32 * scale, 32 * scale, 48 * scale)); //身体
+    playerPreviewContainer.addChild(createArmorPart(skinTextures.bodyArmor, baseX + 16 * scale, baseY + 32 * scale, 36 * scale, 48 * scale)); //身体盔甲
+    playerPreviewContainer.addChild(createPlayerPart(skinTextures.head, baseX, baseY, 32 * scale, 32 * scale)); //头
+    playerPreviewContainer.addChild(createArmorPart(skinTextures.helmet, baseX + 16 * scale, baseY, 36 * scale, 32 * scale)); //头盔
+    playerPreviewContainer.addChild(createPlayerPart(skinTextures.leftArm, baseX - armWidth * scale, baseY + 32 * scale, armWidth * scale, 48 * scale)); //左臂
+    playerPreviewContainer.addChild(createArmorPart(skinTextures.leftArmArmor, baseX - armWidth * scale / 2, baseY + 32 * scale, armorArmWidth * scale, 48 * scale)); //左臂盔甲
+    playerPreviewContainer.addChild(createPlayerPart(skinTextures.rightArm, baseX + 32 * scale, baseY + 32 * scale, armWidth * scale, 48 * scale)); //右臂
+    playerPreviewContainer.addChild(createArmorPart(skinTextures.rightArmArmor, baseX + 32 * scale + armWidth * scale / 2, baseY + 32 * scale, armorArmWidth * scale, 48 * scale)); //右臂盔甲
     inventoryContainer.addChild(playerPreviewContainer);
 
     // 高亮图形（透明矩形）
