@@ -5,6 +5,7 @@ import { isClient } from '../session.js';
 import { player, playerState } from '../player.js';
 import { uistate } from '../gui/uiState.js';
 import { mouse } from '../mouse.js';
+import { clientDropItem } from '../net/clientActions.js';
 import { enableKeyDoubleClickDetection } from '../others/const.js';
 import type { PlayerInputMessage, PlayerInputState } from '../../../shared/netProtocol.js';
 
@@ -132,8 +133,11 @@ function main(): void {
     });
 
     apioxEvent.onKeyDown((e): void => { // 丢弃物品
-        if (isClient()) {return;}
         if (e.key !== 'q') {return;}
+        if (isClient()) {
+            clientDropItem(); // 本地扣物品 + 发包，掉落物由主机生成并同步
+            return;
+        }
         loseItem();
     });
 }

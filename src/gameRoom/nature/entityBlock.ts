@@ -3,6 +3,7 @@ import { coverWhenSave, readingWorld } from "../gameState.js";
 import { idOfBlock } from "./blockMecha/blocks.js";
 
 export interface EntityBlock {
+    syncId: number; // 网络同步用的稳定 id（主机分配，客户端代理沿用）
     id: number;
     world_x: number; world_y: number;
     x: number; y: number; // px
@@ -10,12 +11,16 @@ export interface EntityBlock {
     timer: number;
 }
 
+let nextEntityBlockSyncId: number = 1;
+
 export function newEntityBlock(
     id: number,
     world_x: number,
-    world_y: number
+    world_y: number,
+    syncId: number = -1
 ): EntityBlock {
     return {
+        syncId: syncId >= 0 ? syncId : nextEntityBlockSyncId++,
         id: id,
         world_x: world_x, world_y: world_y,
         x: world_x * 64, y: world_y * 64,

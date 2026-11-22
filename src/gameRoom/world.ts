@@ -64,6 +64,18 @@ export function setWorldStateListener(listener: ((pos: BlockPos, index: number) 
     onWorldStateChanged = listener;
 }
 
+/*
+    客户端方块预测覆盖层：预测结果不写入 world 数组、不注册调色板，
+    避免客户端调色板索引与主机错位。blockActions 安装解析器后，
+    所有世界读取（渲染、光照、碰撞、方块机制）都会优先拿到预测状态。
+    主机/单机从未安装解析器，行为与原来完全一致。
+*/
+export type PredictedStateResolver = (x: number, y: number) => BlockState | undefined;
+let predictedStateResolver: PredictedStateResolver | null = null;
+export function setPredictedStateResolver(resolver: PredictedStateResolver | null): void {
+    predictedStateResolver = resolver;
+}
+
 // 区块生成后通知网络层；纯逻辑层只调用 notifyChunkCreate，由 hostNet 决定是否下发。
 // 必须在世界左移的同一帧、其他逻辑改动世界之前触发，否则 diff 会带着平移后的坐标提前下发。
 let chunkCreateListener: ((behind: boolean) => void) | null = null;
@@ -76,7 +88,7 @@ export function notifyChunkCreate(behind: boolean): void {
     }
 }
 
-function keepStoneDark(old: BlockState | undefined, next: BlockState): BlockState { // stone_dark 被别的方块占用时退到背景层，格子再变回空气时又从背景层回到前景
+export function normalizeBlockState(old: BlockState | undefined, next: BlockState): BlockState { // stone_dark 被别的方块占用时退到背景层，格子再变回空气时又从背景层回到前景
     if (
         old && old.type === idOfBlock.stone_dark &&
         next.type !== idOfBlock.stone_dark
@@ -101,9 +113,17 @@ function keepStoneDark(old: BlockState | undefined, next: BlockState): BlockStat
     return next;
 }
 
+export function markLightDirty(pos: BlockPos): void { // 让该格与四邻重新计算光照
+    lightPos.push(pos);
+    lightPos.push({ x: pos.x - 1, y: pos.y });
+    lightPos.push({ x: pos.x + 1, y: pos.y });
+    lightPos.push({ x: pos.x, y: pos.y - 1 });
+    lightPos.push({ x: pos.x, y: pos.y + 1 });
+}
+
 export function setWorldState(pos: BlockPos, state: BlockState): void { // 所有修改 world 数组的操作必须使用该函数
     if (isOutOfBounds(pos.y, pos.x)) {return;}
-    const next: BlockState = keepStoneDark(getBlockState(world[pos.y][pos.x]), state);
+    const next: BlockState = normalizeBlockState(getBlockState(world[pos.y][pos.x]), state);
     const idx: number = registerBlockState(next);
     if (world[pos.y][pos.x] === idx) {return;}
     world[pos.y][pos.x] = idx;
@@ -119,11 +139,7 @@ export function setWorldState(pos: BlockPos, state: BlockState): void { // 所�
     changePos.push({ x: pos.x, y: pos.y - 1 });
     changePos.push({ x: pos.x, y: pos.y + 1 });
 
-    lightPos.push(pos);
-    lightPos.push({ x: pos.x - 1, y: pos.y });
-    lightPos.push({ x: pos.x + 1, y: pos.y });
-    lightPos.push({ x: pos.x, y: pos.y - 1 });
-    lightPos.push({ x: pos.x, y: pos.y + 1 });
+    markLightDirty(pos);
 }
 
 export function place_meeting(x: number, y: number): boolean { // 检测点与对象的碰撞
@@ -152,6 +168,8 @@ export function isBlockFold(pos: BlockPos): boolean {
 
 export function blockTypeAt(x: number, y: number): number { // 读取 (x, y) 处方块的类型 id（世界格存的是调色板索引，运行时经调色板解析）
     if (isOutOfBounds(y, x)) {return -1;}
+    const predicted: BlockState | undefined = predictedStateResolver?.(x, y);
+    if (predicted !== undefined) {return predicted.type;}
     return getBlockState(world[y][x]).type;
 }
 
@@ -159,6 +177,8 @@ const airState: BlockState = newBlockState(idOfBlock.air); // 越界处按空气
 
 export function blockStateAt(x: number, y: number): BlockState { // 读取 (x, y) 处的完整方块状态（越界返回空气状态）
     if (isOutOfBounds(y, x)) {return airState;}
+    const predicted: BlockState | undefined = predictedStateResolver?.(x, y);
+    if (predicted !== undefined) {return predicted;}
     return getBlockState(world[y][x]);
 }
 

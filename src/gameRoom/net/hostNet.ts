@@ -3,16 +3,17 @@ import { apioxTime } from '../../apiox/time.js';
 import { buildWorldArchive } from '../../user/saveWorld.js';
 import { player, createPlayer, remotePlayers, enqueueRemoteInput, clearRemoteInputQueue, clearAllRemoteInputQueues, resetRemoteInput, takeInputConsumedFlag, resetInputConsumedFlag } from '../player.js';
 import type { Players } from '../player.js';
-import { inventory, widgets } from '../gui/gameGUI/inventory.js';
+import { widgets } from '../gui/gameGUI/inventory.js';
 import { clock } from '../nature/sky.js';
 import { chunk, palette, setWorldStateListener, setChunkCreateListener, world, place_meeting } from '../world.js';
 import type { BlockPos } from '../world.js';
 import { setNetRole, setPlayerProfile, getPlayerProfile, removePlayerProfile, clearPlayerProfiles } from '../session.js';
 import { getLanProfile } from '../../user/user.js';
+import { startHostAuthority, stopHostAuthority } from './hostActions.js';
+import { startHostEntities, stopHostEntities } from './hostEntities.js';
 import { HOST_PLAYER_ID, PlayerInputState } from '../../../shared/netProtocol.js';
 import type {
     HostToServerMessage,
-    InventoryStateMessage,
     LanEvent,
     LanPlayerProfile,
     LanPlayerProfileEntry,
@@ -30,7 +31,6 @@ type PeerCountListener = (count: number) => void;
 let active: boolean = false;
 let peerCount: number = 0;
 let offEvents: (() => void) | null = null;
-let inventoryTimer: number | null = null;
 let timeTimer: number | null = null;
 let diffTimer: number | null = null;
 let peerCountListener: PeerCountListener | null = null;
@@ -41,7 +41,6 @@ let lastPlayerSendAt: number = 0;
 
 // 玩家状态挂在逻辑帧上发送，而不是用 setInterval：30Hz 的定时器既慢又有抖动，
 // 而 ack 延迟直接决定客户端能多快确认自己的预测。
-const INVENTORY_INTERVAL_MS: number = 500;
 const TIME_INTERVAL_MS: number = 1000;
 const PLAYER_KEEPALIVE_MS: number = 500;
 
@@ -129,7 +128,7 @@ function buildSnapshot(self: Players): LanSnapshot {
         },
         players: buildPlayerList(),
         profiles: buildProfileList(),
-        inventory: archive.inventory,
+        inventory: { items: [] }, // 每个客户端拥有独立背包，加入时从空背包开始
     };
 }
 
@@ -152,20 +151,6 @@ export function hostNetTick(): void { // 主机逻辑帧结束时调用：有输
     }
     lastPlayerSendAt = now;
     sendPlayerStates();
-}
-
-function sendInventoryState(): void {
-    const message: InventoryStateMessage = {
-        type: 'inventory:state',
-        items: inventory.items.map((slot) => ({
-            item: slot.item,
-            num: slot.num,
-            durability: slot.durability,
-        })),
-        selectedSlot: widgets.select,
-    };
-
-    send(message);
 }
 
 function sendTime(): void {
@@ -265,7 +250,6 @@ function sendSnapshotTo(sessionId: string): void {
         target: sessionId,
         snapshot: buildSnapshot(remote),
     });
-    sendInventoryState();
     sendTime();
 }
 
@@ -376,9 +360,8 @@ export function startHosting(onPeerCount?: PeerCountListener): void {
     diffTimer = apioxTime.setInt(flushDiffs, 50); // 方块改动直接影响碰撞，晚 100ms 才下发会让客户端的预测在墙里多走一截
     lastPlayerSendAt = 0;
 
-    inventoryTimer = apioxTime.setInt((): void => {
-        if (hasPeers()) {sendInventoryState();}
-    }, INVENTORY_INTERVAL_MS);
+    startHostAuthority(); // 客户端方块/物品/动物动作的校验与生效
+    startHostEntities(); // 动物/掉落物/实体方块同步与破坏特效广播
 
     timeTimer = apioxTime.setInt((): void => {
         if (hasPeers()) {sendTime();}
@@ -402,10 +385,8 @@ export function stopHosting(): void {
         diffTimer = null;
     }
     pendingDiffs.clear();
-    if (inventoryTimer !== null) {
-        apioxTime.clearInt(inventoryTimer);
-        inventoryTimer = null;
-    }
+    stopHostAuthority();
+    stopHostEntities();
     if (timeTimer !== null) {
         apioxTime.clearInt(timeTimer);
         timeTimer = null;

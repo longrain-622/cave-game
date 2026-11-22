@@ -21,6 +21,10 @@ async function ensureGameLoaded(): Promise<void> {
     if (isClient()) {
         const netModule = await import('./gameRoom/net/clientNet.js');
         netModule.startClientNet();
+        const actionsModule = await import('./gameRoom/net/clientActions.js');
+        actionsModule.startClientActions();
+        const entitiesModule = await import('./gameRoom/net/clientEntities.js');
+        entitiesModule.startClientEntities();
     }
 
     gameLoaded = true;

@@ -1,5 +1,5 @@
 //rendering.ts
-import { isOutOfBounds, getBlockState, world, BlockState } from '../world.js';
+import { isOutOfBounds, blockStateAt, BlockState } from '../world.js';
 import { room } from '../../constants/generic.js';
 import { player } from '../player.js';
 import { initSkyBackground, initSkyContainer } from './world/skyRender.js';
@@ -277,7 +277,6 @@ export function updateWorldPixi(): void {
 
     for (let k = 0; k < rowsToDraw; k++) {
         const worldRow: number = startRow + k;
-        const row: number[] = world[worldRow]; // 行越界时为空值，由 isOutOfBounds 拦截
         const draw_y: number = worldRow * 64 - player.y + player.screen_y;
 
         for (let i = 0; i < colsToDraw; i++) {
@@ -295,7 +294,7 @@ export function updateWorldPixi(): void {
             }
 
             const draw_x: number = worldCol * 64 - player.x + player.screen_x;
-            const state: BlockState = getBlockState(row[worldCol]);
+            const state: BlockState = blockStateAt(worldCol, worldRow); // 客户端预测覆盖层会优先返回预测状态
 
             if (!drawTorchSprite(sprite, state, draw_x, draw_y, worldCol, worldRow)
                 && !drawWaterSprite(sprite, state, draw_x, draw_y, worldCol, worldRow)) {

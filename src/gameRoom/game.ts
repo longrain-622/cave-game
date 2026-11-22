@@ -30,6 +30,9 @@ import { notEventAudio } from './others/audioManager.js';
 import { isClient } from './session.js';
 import { clientNetTick, recordPredictedFrame } from './net/clientNet.js';
 import { hostNetTick } from './net/hostNet.js';
+import { clientActionTick } from './net/clientActions.js';
+import { clientEntitiesTick } from './net/clientEntities.js';
+import { particleArray, particleAct } from './particle.js';
 import type { PlayerInputState } from '../../shared/netProtocol.js';
 import { checkEventBus } from '../others/eventFunctionUser.js';
 import { clientInputTick } from './input/keyboardInput.js';
@@ -71,8 +74,10 @@ function clientLogicStep(delta: number): void {
     const recordedInput: PlayerInputState = { ...input };
     player.rightOnMouse = mouse.x > player.screen_x + player.width / 2;
     applyClientPrediction(player, delta, input);
+    clientActionTick(delta); // 本地挖掘/放置预测与动作发包
     recordPredictedFrame(recordedInput, delta);
     blockFrameLoop(delta);
+    if (particleArray.length > 0) {particleAct(delta);} // 客户端自己的粒子数组
     if (player.hp > 0) {heartsAct(delta);}
 }
 
@@ -84,6 +89,7 @@ export function gameLoop(delta: number): void {
     if (isClient()) {
         runFixedSteps(delta, clientLogicStep);
         clientNetTick(delta);
+        clientEntitiesTick(delta); // 动物/掉落物/实体方块的插值
     } else {
         runFixedSteps(delta, logicStep);
         hostNetTick();

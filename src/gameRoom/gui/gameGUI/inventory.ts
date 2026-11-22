@@ -46,6 +46,18 @@ export function pickupObj(item: number): void { // 拾取物品
     return;
 }
 
+/** 消耗当前选中槽位的一个物品；空槽时替换成空槽对象。主机与客户端共用。 */
+export function consumeSelectedSlot(): void {
+    const index: number = widgets.select;
+    const slot: Slots | undefined = inventory.items[index];
+    if (slot === undefined || slot.num < 1) {return;}
+
+    slot.num -= 1;
+    if (slot.num <= 0) {
+        inventory.items[index] = new Slots(-1, 0);
+    }
+}
+
 export let selecting: Slots = new Slots(-1, 0); // 正在选取中的物品（跟随鼠标）
 export let selectedIndex: number = -1; // 背包中当前悬停的槽位索引
 

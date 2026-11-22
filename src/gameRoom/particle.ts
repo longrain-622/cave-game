@@ -63,6 +63,28 @@ export function createParticles(type: number, x: number, y: number): void {
     particleArray.push(newParticles(type, x, y));
 }
 
+/** 挖掘过程中偶尔飞出的碎屑；概率与坐标公式和主机原逻辑一致。 */
+export function createMiningParticles(type: number, cellX: number, cellY: number): void {
+    if (getRandomInt(0, 16) !== 1) {return;}
+    createParticles(
+        type,
+        cellX * 64 - 8 + getRandomInt(0, 1) * 72,
+        cellY * 64 - 8 + getRandomInt(0, 1) * 72,
+    );
+}
+
+/** 方块破坏瞬间的碎块爆发。 */
+export function createBreakBurst(type: number, cellX: number, cellY: number): void {
+    const count: number = getRandomInt(16, 32);
+    for (let i = 0; i < count; i++) {
+        createParticles(
+            type,
+            cellX * 64 + getRandomInt(0, 64),
+            cellY * 64 + getRandomInt(0, 64),
+        );
+    }
+}
+
 export function playerFallinWater(): void { // 玩家落水时触发的函数
     for (let i = 0; i < getRandomInt(16, 32); i++) {
         createParticles(

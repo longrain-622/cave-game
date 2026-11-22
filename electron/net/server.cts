@@ -188,6 +188,30 @@ export async function startHost(options: HostStartOptions): Promise<HostStartRes
             if (sessionId === '') {return;}
             emitEvent({ type: 'player:respawn', sessionId: sessionId });
         });
+        room.onMessage('block:action', (message: any): void => {
+            const sessionId: string = String(message?.sessionId ?? '');
+            const action: any = message?.action;
+            if (sessionId === '' || action === null || typeof action !== 'object') {return;}
+            emitEvent({ type: 'block:action', sessionId: sessionId, action: action });
+        });
+        room.onMessage('item:drop', (message: any): void => {
+            const sessionId: string = String(message?.sessionId ?? '');
+            const action: any = message?.action;
+            if (sessionId === '' || action === null || typeof action !== 'object') {return;}
+            emitEvent({ type: 'item:drop', sessionId: sessionId, action: action });
+        });
+        room.onMessage('item:use', (message: any): void => {
+            const sessionId: string = String(message?.sessionId ?? '');
+            const action: any = message?.action;
+            if (sessionId === '' || action === null || typeof action !== 'object') {return;}
+            emitEvent({ type: 'item:use', sessionId: sessionId, action: action });
+        });
+        room.onMessage('animal:attack', (message: any): void => {
+            const sessionId: string = String(message?.sessionId ?? '');
+            const action: any = message?.action;
+            if (sessionId === '' || action === null || typeof action !== 'object') {return;}
+            emitEvent({ type: 'animal:attack', sessionId: sessionId, action: action });
+        });
         room.onError((code: number, message?: string): void => {
             emitEvent({ type: 'net:error', message: 'Host room error ' + code + ': ' + (message ?? '') });
         });
@@ -360,6 +384,18 @@ export async function joinRoom(options: JoinOptions): Promise<JoinResult> {
         });
         room.onMessage('time', (timer: number): void => {
             emitEvent({ type: 'time', timer: timer });
+        });
+        room.onMessage('block:result', (message: any): void => {
+            if (message === null || typeof message !== 'object') {return;}
+            emitEvent({ type: 'block:result', data: message });
+        });
+        room.onMessage('inventory:grant', (message: any): void => {
+            if (message === null || typeof message !== 'object') {return;}
+            emitEvent({ type: 'inventory:grant', data: message });
+        });
+        room.onMessage('entities:state', (message: any): void => {
+            if (message === null || typeof message !== 'object') {return;}
+            emitEvent({ type: 'entities:state', data: message });
         });
         room.onMessage('host:stop', (payload: any): void => {
             emitEvent({ type: 'host:stop', reason: String(payload?.reason ?? 'host-stopped') });

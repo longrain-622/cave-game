@@ -165,9 +165,10 @@ function registerDebugKey(): void {
 function main(): void {
     registerPauseKey();
     registerDebugKey();
-    if (isClient()) {return;}
-    registerBlockGuiOpen();
-    registerInventoryKeys();
+    registerInventoryKeys(); // 客户端独立背包与热栏
     registerInventoryMouse();
+    if (isClient()) {return;}
+    // 工作台/箱子/熔炉需要共享容器同步，本轮客户端不支持，保持关闭
+    registerBlockGuiOpen();
 }
 main();

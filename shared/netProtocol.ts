@@ -101,7 +101,57 @@ export interface PlayerRespawnMessage {
     seq: number;
 }
 
-export type ClientToServerMessage = PlayerInputMessage | PlayerRespawnMessage;
+/**
+ * 客户端方块动作：只在完成挖掘/放置/交互的瞬间上报，
+ * 挖掘进度与破坏动画由客户端自己预测，主机只做最终校验。
+ * 服务端会注入 sessionId 后转给主机。
+ */
+export interface BlockActionMessage {
+    type: 'block:action';
+    /** 客户端动作序号，用于和 block:result 配对。 */
+    seq: number;
+    kind: 'break' | 'place' | 'use';
+    x: number;
+    y: number;
+    /** break 为挖掘工具，place 为要放置的物品，use 忽略。 */
+    item: number;
+    /** place：Shift 放到背景层。 */
+    behind: boolean;
+    /** place：火把朝向右。 */
+    rightOnMouse: boolean;
+    /** 客户端动作前看到的前景方块类型。 */
+    expectedType: number;
+    /** 客户端动作前看到的背景方块 id。 */
+    expectedBehind: number;
+    /** 客户端动作时的左侧区块数；主机据此把旧坐标系换算到当前世界。 */
+    leftNumber: number;
+}
+
+export interface ItemDropMessage {
+    type: 'item:drop';
+    seq: number;
+    item: number;
+}
+
+export interface ItemUseMessage {
+    type: 'item:use';
+    seq: number;
+    item: number;
+}
+
+export interface AnimalAttackMessage {
+    type: 'animal:attack';
+    seq: number;
+    animalId: number;
+}
+
+export type ClientToServerMessage =
+    | PlayerInputMessage
+    | PlayerRespawnMessage
+    | BlockActionMessage
+    | ItemDropMessage
+    | ItemUseMessage
+    | AnimalAttackMessage;
 
 /** 客户端进入主机世界所需的最小快照，形状与 WorldArchive 兼容。 */
 export interface LanSnapshot {
@@ -191,6 +241,75 @@ export interface HostStopMessage {
     type: 'host:stop';
 }
 
+/** 主机对客户端方块动作的定向回执；客户端按 seq 找到自己的预测并决定是否回退。 */
+export interface BlockResultMessage {
+    type: 'block:result';
+    target: string;
+    seq: number;
+    accepted: boolean;
+    kind: 'break' | 'place' | 'use';
+    x: number;
+    y: number;
+}
+
+/** 主机替客户端拾取掉落物后，定向把物品发给该客户端。 */
+export interface InventoryGrantMessage {
+    type: 'inventory:grant';
+    target: string;
+    item: number;
+    num: number;
+}
+
+/** 实体的网络代理状态；客户端按 id 原地更新，保持渲染对象稳定。 */
+export interface LanAnimalNetState {
+    id: number;
+    type: number;
+    x: number;
+    y: number;
+    hp: number;
+    dir: number;
+    legRad: number;
+    flashFrames: number;
+    isDying: boolean;
+    dierad: number;
+}
+
+export interface LanDropNetState {
+    id: number;
+    type: number;
+    x: number;
+    y: number;
+}
+
+export interface LanEntityBlockNetState {
+    syncId: number;
+    blockId: number;
+    x: number;
+    y: number;
+    worldX: number;
+    worldY: number;
+}
+
+/**
+ * 一次破坏的视觉特效。粒子本身不同步，各进程用自己的随机数生成一套，
+ * 只同步"哪个位置破坏了什么方块"，保证视觉效果一致而粒子数组互相独立。
+ */
+export interface BreakFxNet {
+    actor: string;
+    x: number;
+    y: number;
+    type: number;
+}
+
+/** 主机约 20Hz 广播的实体状态；客户端只做渲染与插值，不跑实体模拟。 */
+export interface EntitiesStateMessage {
+    type: 'entities:state';
+    animals: LanAnimalNetState[];
+    drops: LanDropNetState[];
+    entityBlocks: LanEntityBlockNetState[];
+    breakFx: BreakFxNet[];
+}
+
 export type HostToServerMessage =
     | SnapshotMessage
     | WorldDiffMessage
@@ -200,7 +319,10 @@ export type HostToServerMessage =
     | PlayerLeaveMessage
     | InventoryStateMessage
     | TimeMessage
-    | HostStopMessage;
+    | HostStopMessage
+    | BlockResultMessage
+    | InventoryGrantMessage
+    | EntitiesStateMessage;
 
 export interface HostStartOptions {
     worldName: string;
@@ -240,6 +362,13 @@ export type LanEvent =
     | { type: 'player:leave'; playerId: string }
     | { type: 'player:input'; sessionId: string; input: PlayerInputState }
     | { type: 'player:respawn'; sessionId: string }
+    | { type: 'block:action'; sessionId: string; action: BlockActionMessage }
+    | { type: 'item:drop'; sessionId: string; action: ItemDropMessage }
+    | { type: 'item:use'; sessionId: string; action: ItemUseMessage }
+    | { type: 'animal:attack'; sessionId: string; action: AnimalAttackMessage }
+    | { type: 'block:result'; data: BlockResultMessage }
+    | { type: 'inventory:grant'; data: InventoryGrantMessage }
+    | { type: 'entities:state'; data: EntitiesStateMessage }
     | { type: 'inventory:state'; data: InventoryStateMessage }
     | { type: 'world:diff'; data: WorldDiffMessage }
     | { type: 'world:chunk'; data: WorldChunkMessage }

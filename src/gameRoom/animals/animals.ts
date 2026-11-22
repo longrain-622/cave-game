@@ -1,6 +1,6 @@
 import { getRandomInt } from '../../constants/utils.js';
 import { room } from '../../constants/generic.js';
-import { player } from '../player.js';
+import { allPlayers } from '../dropped/droppedItem.js';
 
 import { WorldArchive } from '../../types/worldArchive.js';
 import { readingWorld, coverWhenSave } from '../gameState.js';
@@ -30,23 +30,30 @@ function loadAnimals(readingWorld: WorldArchive | null) {
     }
 }
 
-// 创建实体
-function createAnimals(): void {
+function nearAnyPlayer(x: number, y: number): boolean { // 与主机世界里任意玩家保持范围判断：客户端玩家附近也要保留动物
+    const range: number = look_range * 64;
+    for (const p of allPlayers()) {
+        if (Math.abs(x - p.x) < range && Math.abs(y - p.y) < range) {return true;}
+    }
+    return false;
+}
+
+function createAnimals(): void { // 创建实体
     let animal: Animal;
 
-    // 删除超出计算范围的实体
-    for (let i = 0; i < animalArray.length; i++) {
-        if (Math.abs(animalArray[i].x - player.x) >= look_range * 64 ||
-            Math.abs(animalArray[i].y - player.y) >= look_range * 64) {
+    for (let i = 0; i < animalArray.length; i++) { // 删除所有玩家都看不到的实体
+        if (!nearAnyPlayer(animalArray[i].x, animalArray[i].y)) {
             animalArray.splice(i, 1);
+            i--;
         }
     }
 
-    // 创建新的动物对象
-    if (getRandomInt(1, 5) === 3 && animalArray.length < 8) {
+    if (getRandomInt(1, 5) === 3 && animalArray.length < 8) { // 创建新的动物对象
+        const players = allPlayers();
+        const anchor = players[getRandomInt(0, players.length - 1)];
         const type: number = natureAnimals[getRandomInt(0, natureAnimals.length - 1)];
         const left: number = getRandomInt(0, 1) * (room.width + 512);
-        const x: number = Math.floor(player.x / 64 + room.width / 2 / 64 + 4) * 64 - left;
+        const x: number = Math.floor(anchor.x / 64 + room.width / 2 / 64 + 4) * 64 - left;
 
         for (let k = 0; k < world_height - 1; k++) {
             if (blockTypeAt(x, k) === idOfBlock.water) {
@@ -54,7 +61,7 @@ function createAnimals(): void {
             }
         }
 
-        animal = newAnimal(type, x, player.y);
+        animal = newAnimal(type, x, anchor.y);
         initAnimalY(animal);
         animalArray.push(animal);
     }
@@ -77,8 +84,7 @@ export function natureSpawnAnimals(delta: number): void {
 export function animalsLoop(delta: number): void {
     animalActions(delta);
 
-    // 更新所有动物的闪烁帧数和攻击冷却
-    for (let i = 0; i < animalArray.length; i++) {
+    for (let i = 0; i < animalArray.length; i++) { // 更新所有动物的闪烁帧数和攻击冷却
         if (animalArray[i].flashFrames > 0) {
             animalArray[i].flashFrames -= delta;
         }

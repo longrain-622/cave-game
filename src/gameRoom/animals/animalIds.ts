@@ -9,6 +9,7 @@ export enum idOfAnimal {
 export const animalArray: Animal[] = []; // 用来存储动物实例的数组
 
 export interface Animal {
+    id: number; // 网络同步用的稳定 id（主机分配，客户端代理沿用）
     type: number;
     x: number; y: number; hp: number;
     width: number, height: number, movespeed: number,
@@ -22,7 +23,15 @@ export interface Animal {
     doing: number; // 状态 0自然 1追逐玩家
 }
 
-export function newAnimal(type: number, x: number, y: number, hp: number = -1): Animal {
+let nextAnimalId: number = 1;
+
+export function newAnimal(
+    type: number,
+    x: number,
+    y: number,
+    hp: number = -1,
+    id: number = -1
+): Animal {
     let width: number = 0;
     let height: number = 0;
     let movespeed: number = 1;
@@ -72,6 +81,7 @@ export function newAnimal(type: number, x: number, y: number, hp: number = -1): 
     }
 
     return {
+        id: id >= 0 ? id : nextAnimalId++,
         type: type,
         x: x, y: y, hp: life,
         vsp: 0, can_jump: false, can_move: false, dir: 0,
@@ -91,7 +101,12 @@ export interface AnimalAttr {
     damage?: number; // 攻击伤害（敌意动物使用）
 }
 
-export const natureAnimals: number[] = [idOfAnimal.pig, idOfAnimal.cow, idOfAnimal.sheep, idOfAnimal.chicken];
+export const natureAnimals: number[] = [
+    idOfAnimal.pig,
+    idOfAnimal.cow,
+    idOfAnimal.sheep,
+    idOfAnimal.chicken
+];
 
 export function isSocial(id: number): boolean { // 是否群居
     switch (id) {

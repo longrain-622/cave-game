@@ -1,7 +1,14 @@
 import { Room, ServerError } from '@colyseus/core';
 import type { Client } from '@colyseus/core';
 import type {
+    AnimalAttackMessage,
+    BlockActionMessage,
+    BlockResultMessage,
+    EntitiesStateMessage,
+    InventoryGrantMessage,
     InventoryStateMessage,
+    ItemDropMessage,
+    ItemUseMessage,
     LanPlayerProfile,
     PlayerInputMessage,
     PlayerJoinMessage,
@@ -141,6 +148,61 @@ export class CaveRoom extends Room {
             });
         });
 
+        // 客户端的方块/物品/动物动作：一律由服务端注入 sessionId，客户端无法伪造其他玩家
+        this.onMessage('block:action', (client: Client, message: BlockActionMessage): void => {
+            if (this.isHost(client)) {return;}
+            if (message === null || typeof message !== 'object' || message.type !== 'block:action') {return;}
+            this.sendToHost('block:action', {
+                sessionId: client.sessionId,
+                action: message,
+            });
+        });
+
+        this.onMessage('item:drop', (client: Client, message: ItemDropMessage): void => {
+            if (this.isHost(client)) {return;}
+            if (message === null || typeof message !== 'object' || message.type !== 'item:drop') {return;}
+            this.sendToHost('item:drop', {
+                sessionId: client.sessionId,
+                action: message,
+            });
+        });
+
+        this.onMessage('item:use', (client: Client, message: ItemUseMessage): void => {
+            if (this.isHost(client)) {return;}
+            if (message === null || typeof message !== 'object' || message.type !== 'item:use') {return;}
+            this.sendToHost('item:use', {
+                sessionId: client.sessionId,
+                action: message,
+            });
+        });
+
+        this.onMessage('animal:attack', (client: Client, message: AnimalAttackMessage): void => {
+            if (this.isHost(client)) {return;}
+            if (message === null || typeof message !== 'object' || message.type !== 'animal:attack') {return;}
+            this.sendToHost('animal:attack', {
+                sessionId: client.sessionId,
+                action: message,
+            });
+        });
+
+        // 主机定向回执：方块动作结果 / 替客户端拾取的物品
+        this.onMessage('block:result', (client: Client, message: BlockResultMessage): void => {
+            if (!this.isHost(client)) {return;}
+            if (message === null || typeof message !== 'object' || typeof message.target !== 'string') {return;}
+            this.sendToClient(message.target, 'block:result', message);
+        });
+
+        this.onMessage('inventory:grant', (client: Client, message: InventoryGrantMessage): void => {
+            if (!this.isHost(client)) {return;}
+            if (message === null || typeof message !== 'object' || typeof message.target !== 'string') {return;}
+            this.sendToClient(message.target, 'inventory:grant', message);
+        });
+
+        this.onMessage('entities:state', (client: Client, message: EntitiesStateMessage): void => {
+            if (!this.isHost(client)) {return;}
+            this.broadcastToSpectators('entities:state', message);
+        });
+
         this.onMessage('inventory:state', (client: Client, message: InventoryStateMessage): void => {
             if (!this.isHost(client)) {return;}
             this.broadcastToSpectators('inventory:state', message);
@@ -222,6 +284,18 @@ export class CaveRoom extends Room {
             this.hostClient.send(type, message);
         } catch (error) {
             console.warn('lan room cannot send to host', error);
+        }
+    }
+
+    private sendToClient(sessionId: string, type: string, message: unknown): void {
+        const target: Client | undefined = this.clients.find(
+            (candidate: Client): boolean => candidate.sessionId === sessionId
+        );
+        if (target === undefined) {return;}
+        try {
+            target.send(type, message);
+        } catch (error) {
+            console.warn('lan room cannot send to client', error);
         }
     }
 

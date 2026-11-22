@@ -32,9 +32,10 @@ function getSubTexture(
 
     const key: string = type + '_' + sx + '_' + sy + '_' + sw + '_' + sh;
     if (!subTextureCache[key]) {
+        const tileFrame: PIXI.Rectangle = baseTexture.frame;
         subTextureCache[key] = new PIXI.Texture(
             baseTexture.baseTexture,
-            new PIXI.Rectangle(sx, sy, sw, sh),
+            new PIXI.Rectangle(tileFrame.x + sx, tileFrame.y + sy, sw, sh),
         );
     }
     return subTextureCache[key];
