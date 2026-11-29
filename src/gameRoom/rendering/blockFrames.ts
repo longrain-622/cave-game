@@ -29,10 +29,19 @@ export function initBlockFrames(): void {
 const frameSize: number = 16; // 帧图中单帧的边长
 
 // 把整张帧图切成逐帧纹理，stepY 为相邻两帧的间距
-function splitFrames(sheet: PIXI.Texture, frameCount: number, stepY: number = frameSize): PIXI.Texture[] {
+function splitFrames(
+    sheet: PIXI.Texture,
+    frameCount: number,
+    stepY: number = frameSize
+): PIXI.Texture[] {
     const frames: PIXI.Texture[] = [];
     for (let i = 0; i < frameCount; i++) {
-        const frame: PIXI.Rectangle = new PIXI.Rectangle(0, i * stepY, frameSize, frameSize);
+        const frame: PIXI.Rectangle = new PIXI.Rectangle(
+            0,
+            Math.round(i * stepY),
+            frameSize,
+            frameSize
+        );
         frames.push(new PIXI.Texture(sheet.baseTexture, frame));
     }
     return frames;

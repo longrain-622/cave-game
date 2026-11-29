@@ -79,6 +79,7 @@ function sliceAtlas(
 function initApp(): void {
     //@ts-ignore - defaultOptions
     PIXI.BaseTexture.defaultOptions.scaleMode = PIXI.SCALE_MODES.NEAREST;
+    PIXI.settings.ROUND_PIXELS = true;
     app = new PIXI.Application({
         width: room.width,
         height: room.height,
