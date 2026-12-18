@@ -1,15 +1,15 @@
-import { apioxNet } from '../../apiox/net.js';
-import { apioxTime } from '../../apiox/time.js';
-import { reloadPage } from '../../apiox/method.js';
-import { player, playerState, createPlayer, remotePlayers, restorePlayerState, capturePlayerState, applyClientPrediction, setPlayerReplayMode } from '../player.js';
-import type { Players } from '../player.js';
-import { inventory } from '../gui/gameGUI/inventory.js';
-import { Slots } from '../gui/gameGUI/inventoryConfig.js';
-import { clock } from '../nature/sky.js';
-import { chunk, isOutOfBounds, lightPos, loadPalette, pushChunkToWorld, world } from '../world.js';
-import { offsetElements } from '../nature/offsetElements.js';
-import { getLanPlayers, getLanProfiles, getSessionId, setPlayerProfile, removePlayerProfile, clearPlayerProfiles } from '../session.js';
-import { uistate } from '../gui/uiState.js';
+import { apioxNet } from '../../../apiox/net.js';
+import { apioxTime } from '../../../apiox/time.js';
+import { reloadPage } from '../../../apiox/method.js';
+import { player, playerState, createPlayer, remotePlayers, restorePlayerState, capturePlayerState, applyClientPrediction, setPlayerReplayMode } from '../../player.js';
+import type { Players } from '../../player.js';
+import { inventory } from '../../gui/gameGUI/inventory.js';
+import { Slots } from '../../gui/gameGUI/inventoryConfig.js';
+import { clock } from '../../nature/sky.js';
+import { chunk, isOutOfBounds, lightPos, loadPalette, pushChunkToWorld, world } from '../../world.js';
+import { offsetElements } from '../../nature/offsetElements.js';
+import { getLanPlayers, getLanProfiles, getSessionId, setPlayerProfile, removePlayerProfile, clearPlayerProfiles } from '../../multiplayer/session.js';
+import { uistate } from '../../gui/uiState.js';
 import type {
     InventoryStateMessage,
     LanEvent,
@@ -18,7 +18,7 @@ import type {
     WorldChunkMessage,
     WorldDiffMessage,
     PlayerInputState
-} from '../../../shared/netProtocol.js';
+} from '../../../../shared/netProtocol.js';
 
 // 回滚重放参数
 const MAX_HISTORY_FRAMES: number = 120; // 保留最近约 2 秒

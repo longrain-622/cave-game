@@ -5,7 +5,7 @@ import { idOfBlock } from "./blockMecha/blocks.js";
 import { readingWorld, coverWhenSave } from "../gameState.js";
 import { notNullUndefined } from "../../constants/utils.js";
 import { resumeWaterFlow } from "./blockMecha/bmFunction.js";
-import { isClient } from "../session.js";
+import { isClient } from "../multiplayer/session.js";
 
 // 温度类型常量
 export const TEMP = {

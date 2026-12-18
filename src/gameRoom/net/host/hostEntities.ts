@@ -1,24 +1,24 @@
 // hostEntities.ts
 // 主机约 20Hz 广播动物/掉落物/实体方块状态，并把破坏特效队列发给客户端。
 // 客户端只做渲染代理，不跑这些实体的模拟。
-import { apioxNet } from '../../apiox/net.js';
-import { apioxTime } from '../../apiox/time.js';
-import { animalArray } from '../animals/animalIds.js';
-import { dropArray } from '../dropped/droppedItem.js';
-import { entityBlock_array } from '../nature/entityBlock.js';
-import { drainBreakFx } from '../blockActions.js';
-import type { BreakFx } from '../blockActions.js';
-import { createBreakBurst } from '../particle.js';
-import { remotePlayers } from '../player.js';
-import { chunk } from '../world.js';
-import { HOST_PLAYER_ID } from '../../../shared/netProtocol.js';
+import { apioxNet } from '../../../apiox/net.js';
+import { apioxTime } from '../../../apiox/time.js';
+import { animalArray } from '../../animals/animalIds.js';
+import { dropArray } from '../../dropped/droppedItem.js';
+import { entityBlock_array } from '../../nature/entityBlock.js';
+import { drainBreakFx } from '../../multiplayer/blockActions.js';
+import type { BreakFx } from '../../multiplayer/blockActions.js';
+import { createBreakBurst } from '../../particle.js';
+import { remotePlayers } from '../../player.js';
+import { chunk } from '../../world.js';
+import { HOST_PLAYER_ID } from '../../../../shared/netProtocol.js';
 import type {
     BreakFxNet,
     EntitiesStateMessage,
     LanAnimalNetState,
     LanDropNetState,
     LanEntityBlockNetState,
-} from '../../../shared/netProtocol.js';
+} from '../../../../shared/netProtocol.js';
 
 const SEND_INTERVAL_MS: number = 50;
 let timer: number | null = null;

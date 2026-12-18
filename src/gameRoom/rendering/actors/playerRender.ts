@@ -11,7 +11,7 @@ import { isTool } from '../../dropped/itemIds.js';
 import { itemTextures } from '../items/itemTextures.js';
 import { flipDraw } from '../../dropped/items.js';
 import { isOnScreen } from '../../others/const.js';
-import { getPlayerProfile } from '../../session.js';
+import { getPlayerProfile } from '../../multiplayer/session.js';
 import { getLanProfile, skinState } from '../../../user/user.js';
 import type { LanPlayerProfile } from '../../../../shared/netProtocol.js';
 

@@ -1,13 +1,13 @@
 // clientActions.ts
 // 客户端方块/物品动作：本地预测 + 发送给主机 + 按回执回退。
 // 只处理自己的动作；世界 diffs/chunks 仍由 clientNet 应用，本模块排在它之后监听。
-import { apioxNet } from '../../apiox/net.js';
-import { apioxTime } from '../../apiox/time.js';
-import { player, playerState } from '../player.js';
-import { mouse } from '../mouse.js';
-import { inventory, widgets, pickupObj, consumeSelectedSlot } from '../gui/gameGUI/inventory.js';
-import { Slots } from '../gui/gameGUI/inventoryConfig.js';
-import { uistate } from '../gui/uiState.js';
+import { apioxNet } from '../../../apiox/net.js';
+import { apioxTime } from '../../../apiox/time.js';
+import { player, playerState } from '../../player.js';
+import { mouse } from '../../mouse.js';
+import { inventory, widgets, pickupObj, consumeSelectedSlot } from '../../gui/gameGUI/inventory.js';
+import { Slots } from '../../gui/gameGUI/inventoryConfig.js';
+import { uistate } from '../../gui/uiState.js';
 import {
     installBlockPrediction,
     setPredictedBlockState,
@@ -20,13 +20,13 @@ import {
     planPlacement,
     isPlaceableItem,
     isDoorBlock,
-} from '../blockActions.js';
-import { blockStateAt, isOutOfBounds, chunk } from '../world.js';
-import { eventBus } from '../others/eventBus.js';
-import { eventBusSwitch } from '../gameState.js';
-import { idOfBlock } from '../nature/blockMecha/blocks.js';
-import { isFoodItem } from '../dropped/items.js';
-import { getSessionId } from '../session.js';
+} from '../../multiplayer/blockActions.js';
+import { blockStateAt, isOutOfBounds, chunk } from '../../world.js';
+import { eventBus } from '../../others/eventBus.js';
+import { eventBusSwitch } from '../../gameState.js';
+import { idOfBlock } from '../../nature/blockMecha/blocks.js';
+import { isFoodItem } from '../../dropped/items.js';
+import { getSessionId } from '../../multiplayer/session.js';
 import type {
     BlockActionMessage,
     BlockResultMessage,
@@ -34,8 +34,8 @@ import type {
     LanEvent,
     WorldChunkMessage,
     WorldDiffMessage,
-} from '../../../shared/netProtocol.js';
-import type { BlockState } from '../world.js';
+} from '../../../../shared/netProtocol.js';
+import type { BlockState } from '../../world.js';
 
 const PENDING_TIMEOUT_MS: number = 5000;
 

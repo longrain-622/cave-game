@@ -1,17 +1,17 @@
 // clientEntities.ts
 // 客户端实体代理：把主机下发的动物/掉落物/实体方块状态应用到本地数组，
 // 只做插值与渲染，不运行 spawn/AI/拾取等模拟。
-import { apioxNet } from '../../apiox/net.js';
-import { animalArray, newAnimal } from '../animals/animalIds.js';
-import type { Animal } from '../animals/animalIds.js';
-import { dropArray, newNetDrop } from '../dropped/droppedItem.js';
-import type { Droppeds } from '../dropped/droppedItem.js';
-import { entityBlock_array, newEntityBlock } from '../nature/entityBlock.js';
-import type { EntityBlock } from '../nature/entityBlock.js';
-import { createBreakBurst } from '../particle.js';
-import { getSessionId } from '../session.js';
-import { eventBusSwitch } from '../gameState.js';
-import { chunk } from '../world.js';
+import { apioxNet } from '../../../apiox/net.js';
+import { animalArray, newAnimal } from '../../animals/animalIds.js';
+import type { Animal } from '../../animals/animalIds.js';
+import { dropArray, newNetDrop } from '../../dropped/droppedItem.js';
+import type { Droppeds } from '../../dropped/droppedItem.js';
+import { entityBlock_array, newEntityBlock } from '../../nature/entityBlock.js';
+import type { EntityBlock } from '../../nature/entityBlock.js';
+import { createBreakBurst } from '../../particle.js';
+import { getSessionId } from '../../multiplayer/session.js';
+import { eventBusSwitch } from '../../gameState.js';
+import { chunk } from '../../world.js';
 import type {
     BreakFxNet,
     EntitiesStateMessage,
@@ -19,7 +19,7 @@ import type {
     LanDropNetState,
     LanEntityBlockNetState,
     LanEvent,
-} from '../../../shared/netProtocol.js';
+} from '../../../../shared/netProtocol.js';
 
 const INTERPOLATION_RATE: number = 0.5;
 

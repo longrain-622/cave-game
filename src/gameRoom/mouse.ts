@@ -9,7 +9,7 @@ import {
     runMiningTick,
     applyBreakPlan,
     pushBreakFx,
-} from './blockActions.js';
+} from './multiplayer/blockActions.js';
 
 // 鼠标数据
 export interface Mouse {

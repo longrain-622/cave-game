@@ -1,11 +1,11 @@
 import { apioxEvent } from '../../apiox/event.js';
 import { apioxNet } from '../../apiox/net.js';
 import { loseItem } from '../dropped/droppedItem.js';
-import { isClient } from '../session.js';
+import { isClient } from '../multiplayer/session.js';
 import { player, playerState } from '../player.js';
 import { uistate } from '../gui/uiState.js';
 import { mouse } from '../mouse.js';
-import { clientDropItem } from '../net/clientActions.js';
+import { clientDropItem } from '../net/client/clientActions.js';
 import { enableKeyDoubleClickDetection } from '../others/const.js';
 import type { PlayerInputMessage, PlayerInputState } from '../../../shared/netProtocol.js';
 

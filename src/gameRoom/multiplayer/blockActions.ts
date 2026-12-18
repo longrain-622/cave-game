@@ -12,18 +12,18 @@ import {
     setPredictedStateResolver,
     markLightDirty,
     setWorldState,
-} from './world.js';
-import { idOfBlock, canBehind } from './nature/blockMecha/blocks.js';
-import { idOfItem } from './dropped/itemIds.js';
-import { createDrop, lookDrops } from './dropped/droppedItem.js';
-import { calculateHardness } from './dropped/minetool.js';
-import { Slots } from './gui/gameGUI/inventoryConfig.js';
-import { lowest_point } from './nature/createWorld.js';
-import { breakChest } from './gui/gameGUI/blockGUI/chest.js';
-import { breakFurnace } from './gui/gameGUI/blockGUI/furnace.js';
-import { eventBusSwitch } from './gameState.js';
+} from '../world.js';
+import { idOfBlock, canBehind } from '../nature/blockMecha/blocks.js';
+import { idOfItem } from '../dropped/itemIds.js';
+import { createDrop, lookDrops } from '../dropped/droppedItem.js';
+import { calculateHardness } from '../dropped/minetool.js';
+import { Slots } from '../gui/gameGUI/inventoryConfig.js';
+import { lowest_point } from '../nature/createWorld.js';
+import { breakChest } from '../gui/gameGUI/blockGUI/chest.js';
+import { breakFurnace } from '../gui/gameGUI/blockGUI/furnace.js';
+import { eventBusSwitch } from '../gameState.js';
 import { isHost } from './session.js';
-import { createMiningParticles, createBreakBurst } from './particle.js';
+import { createMiningParticles, createBreakBurst } from '../particle.js';
 
 interface PredictedCell {
     x: number;

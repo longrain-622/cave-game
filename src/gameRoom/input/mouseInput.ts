@@ -8,12 +8,12 @@ import { eventBus } from '../others/eventBus.js';
 import { soundManager } from '../others/soundManager.js';
 import { useItem } from '../dropped/items.js';
 import { door_openOrClose } from '../nature/blockMecha/bmFunction.js';
-import { planPlacement, applyPlacement, isPlaceableItem } from '../blockActions.js';
-import { clientPlaceOrUse } from '../net/clientActions.js';
+import { planPlacement, applyPlacement, isPlaceableItem } from '../multiplayer/blockActions.js';
+import { clientPlaceOrUse } from '../net/client/clientActions.js';
 import { apioxEvent, ApioxMouseEvent } from '../../apiox/event.js';
 import { ApioxObject } from '../../apiox/dom.js';
 import { mouse, Mouse } from '../mouse.js';
-import { isClient } from '../session.js';
+import { isClient } from '../multiplayer/session.js';
 
 export { mouse };
 export type { Mouse };

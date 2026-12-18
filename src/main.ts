@@ -1,7 +1,7 @@
 // main.ts
 import { contentLoop, _room_ } from './contentRoom/content.js';
 import { loadScripts } from './LoadScripts.js';
-import { isClient } from './gameRoom/session.js';
+import { isClient } from './gameRoom/multiplayer/session.js';
 import { loadUserMessage } from './user/user.js';
 import { Ticker } from 'pixi.js';
 
@@ -21,7 +21,7 @@ async function ensureGameLoaded(): Promise<void> {
     if (isClient()) {
         const netModule = await import('./gameRoom/net/clientNet.js');
         netModule.startClientNet();
-        const actionsModule = await import('./gameRoom/net/clientActions.js');
+        const actionsModule = await import('./gameRoom/net/client/clientActions.js');
         actionsModule.startClientActions();
         const entitiesModule = await import('./gameRoom/net/clientEntities.js');
         entitiesModule.startClientEntities();

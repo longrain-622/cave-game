@@ -7,7 +7,7 @@ import { textStyle1 } from '../constants/pixiStyles.js';
 import { getContentApp, showArchiveSurface, showStartSurface } from './contentRenderer.js';
 import { apioxNet } from '../apiox/net.js';
 import { setReadingWorld } from '../gameRoom/gameState.js';
-import { setLanPlayers, setLanProfiles, setNetRole } from '../gameRoom/session.js';
+import { setLanPlayers, setLanProfiles, setNetRole } from '../gameRoom/multiplayer/session.js';
 import { getLanProfile, loadUserMessage } from '../user/user.js';
 import { version } from '../constants/generic.js';
 import type { WorldArchive } from '../types/worldArchive.js';

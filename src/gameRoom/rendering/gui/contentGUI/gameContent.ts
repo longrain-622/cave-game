@@ -9,7 +9,7 @@ import { showExitPage } from "./exitingPage.js";
 import * as PIXI from 'pixi.js';
 import { version } from '../../../../constants/generic.js';
 import { apioxNet } from '../../../../apiox/net.js';
-import { isClient } from '../../../session.js';
+import { isClient } from '../../../multiplayer/session.js';
 import { getLanProfile } from '../../../../user/user.js';
 import { worldName } from '../../../world.js';
 
@@ -143,7 +143,7 @@ async function toggleLanHost(): Promise<void> {
 
     if (isHosting) {
         try {
-            const { stopHosting } = await import('../../../net/hostNet.js');
+            const { stopHosting } = await import('../../../net/host/hostNet.js');
             stopHosting();
             await apioxNet.stopHost();
         } catch (error) {
@@ -172,7 +172,7 @@ async function toggleLanHost(): Promise<void> {
         hostingAddress = (result.addresses[0] ?? '127.0.0.1') + ':' + String(result.port);
         if (openLanLabelStop !== '') {openLanBtn.label.text = openLanLabelStop;}
 
-        const { startHosting } = await import('../../../net/hostNet.js');
+        const { startHosting } = await import('../../../net/host/hostNet.js');
         startHosting((count: number): void => { updateLanStatus(count); });
         console.log('LAN host addresses', result.addresses, 'port', result.port);
         updateLanStatus(0);

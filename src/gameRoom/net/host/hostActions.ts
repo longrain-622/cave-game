@@ -1,18 +1,18 @@
 // hostActions.ts
 // 主机侧校验客户端上报的方块/物品/动物动作。只在这里做最终判定与生效，
 // 移动输入仍由 hostNet + player.ts 的既有队列处理，互不干扰。
-import { apioxNet } from '../../apiox/net.js';
-import { remotePlayers, playerState } from '../player.js';
-import type { Players } from '../player.js';
-import { blockStateAt, blockTypeAt, chunk, isOutOfBounds } from '../world.js';
-import type { BlockState } from '../world.js';
-import { planBreak, applyBreakPlan, planPlacement, applyPlacement, pushBreakFx } from '../blockActions.js';
-import { createDrop, setDropPickupListener } from '../dropped/droppedItem.js';
-import { foodHeal } from '../dropped/items.js';
-import { door_openOrClose } from '../nature/blockMecha/bmFunction.js';
-import { animalArray } from '../animals/animalIds.js';
-import { animalInjured } from '../animals/instance/generic.js';
-import { HOST_PLAYER_ID } from '../../../shared/netProtocol.js';
+import { apioxNet } from '../../../apiox/net.js';
+import { remotePlayers, playerState } from '../../player.js';
+import type { Players } from '../../player.js';
+import { blockStateAt, blockTypeAt, chunk, isOutOfBounds } from '../../world.js';
+import type { BlockState } from '../../world.js';
+import { planBreak, applyBreakPlan, planPlacement, applyPlacement, pushBreakFx } from '../../multiplayer/blockActions.js';
+import { createDrop, setDropPickupListener } from '../../dropped/droppedItem.js';
+import { foodHeal } from '../../dropped/items.js';
+import { door_openOrClose } from '../../nature/blockMecha/bmFunction.js';
+import { animalArray } from '../../animals/animalIds.js';
+import { animalInjured } from '../../animals/instance/generic.js';
+import { HOST_PLAYER_ID } from '../../../../shared/netProtocol.js';
 import type {
     AnimalAttackMessage,
     BlockActionMessage,
@@ -21,7 +21,7 @@ import type {
     ItemDropMessage,
     ItemUseMessage,
     LanEvent,
-} from '../../../shared/netProtocol.js';
+} from '../../../../shared/netProtocol.js';
 
 // 客户端用 256px 判断可达，这里留一点格子半径与延迟余量，避免把正常操作误判为超距
 const ACTION_REACH_PX: number = 320;

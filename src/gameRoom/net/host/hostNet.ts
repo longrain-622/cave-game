@@ -1,17 +1,17 @@
-import { apioxNet } from '../../apiox/net.js';
-import { apioxTime } from '../../apiox/time.js';
-import { buildWorldArchive } from '../../user/saveWorld.js';
-import { player, createPlayer, remotePlayers, enqueueRemoteInput, clearRemoteInputQueue, clearAllRemoteInputQueues, resetRemoteInput, takeInputConsumedFlag, resetInputConsumedFlag } from '../player.js';
-import type { Players } from '../player.js';
-import { widgets } from '../gui/gameGUI/inventory.js';
-import { clock } from '../nature/sky.js';
-import { chunk, palette, setWorldStateListener, setChunkCreateListener, world, place_meeting } from '../world.js';
-import type { BlockPos } from '../world.js';
-import { setNetRole, setPlayerProfile, getPlayerProfile, removePlayerProfile, clearPlayerProfiles } from '../session.js';
-import { getLanProfile } from '../../user/user.js';
+import { apioxNet } from '../../../apiox/net.js';
+import { apioxTime } from '../../../apiox/time.js';
+import { buildWorldArchive } from '../../../user/saveWorld.js';
+import { player, createPlayer, remotePlayers, enqueueRemoteInput, clearRemoteInputQueue, clearAllRemoteInputQueues, resetRemoteInput, takeInputConsumedFlag, resetInputConsumedFlag } from '../../player.js';
+import type { Players } from '../../player.js';
+import { widgets } from '../../gui/gameGUI/inventory.js';
+import { clock } from '../../nature/sky.js';
+import { chunk, palette, setWorldStateListener, setChunkCreateListener, world, place_meeting } from '../../world.js';
+import type { BlockPos } from '../../world.js';
+import { setNetRole, setPlayerProfile, getPlayerProfile, removePlayerProfile, clearPlayerProfiles } from '../../multiplayer/session.js';
+import { getLanProfile } from '../../../user/user.js';
 import { startHostAuthority, stopHostAuthority } from './hostActions.js';
 import { startHostEntities, stopHostEntities } from './hostEntities.js';
-import { HOST_PLAYER_ID, PlayerInputState } from '../../../shared/netProtocol.js';
+import { HOST_PLAYER_ID, PlayerInputState } from '../../../../shared/netProtocol.js';
 import type {
     HostToServerMessage,
     LanEvent,
@@ -24,7 +24,7 @@ import type {
     WorldChunkMessage,
     WorldDiffCell,
     WorldDiffMessage,
-} from '../../../shared/netProtocol.js';
+} from '../../../../shared/netProtocol.js';
 
 type PeerCountListener = (count: number) => void;
 

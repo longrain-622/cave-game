@@ -4,26 +4,26 @@ import { idOfItem } from '../../dropped/itemIds.js';
 export const itemTextureUrl_16: string = '/assets/images/games/items/items_16.png';
 const itemTextureUrl_32: string = '/assets/images/games/items/items_32.png';
 
-const ITEM_ATLAS_16: Record<string, number> = {
-    apple: 0,
-    beef: 1,
-    chicken: 2,
-    iron_axe: 3,
-    iron_ingot: 4,
-    iron_pickaxe: 5,
-    iron_shovel: 6,
-    iron_sword: 7,
-    mutton: 8,
-    oak_door: 9,
-    porkchop: 10,
-    stick: 11,
-    stone_axe: 12,
-    stone_shovel: 13,
-    stone_sword: 14,
-    torch: 15,
-    wooden_axe: 16,
-    wooden_shovel: 17,
-    wooden_sword: 18,
+enum ITEM_ATLAS_16 {
+    apple = 0,
+    beef,
+    chicken,
+    iron_axe,
+    iron_ingot,
+    iron_pickaxe,
+    iron_shovel,
+    iron_sword,
+    mutton,
+    oak_door,
+    porkchop,
+    stick,
+    stone_axe,
+    stone_shovel,
+    stone_sword,
+    torch,
+    wooden_axe,
+    wooden_shovel,
+    wooden_sword,
 };
 
 const ITEM_ATLAS_32: Record<string, number> = {

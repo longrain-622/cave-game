@@ -27,11 +27,11 @@ import { renderingEntityBlock } from './rendering/world/entityBlockRender.js';
 
 import { ApioxObject } from '../apiox/dom.js';
 import { notEventAudio } from './others/audioManager.js';
-import { isClient } from './session.js';
-import { clientNetTick, recordPredictedFrame } from './net/clientNet.js';
-import { hostNetTick } from './net/hostNet.js';
-import { clientActionTick } from './net/clientActions.js';
-import { clientEntitiesTick } from './net/clientEntities.js';
+import { isClient } from './multiplayer/session.js';
+import { clientNetTick, recordPredictedFrame } from './net/client/clientNet.js';
+import { hostNetTick } from './net/host/hostNet.js';
+import { clientActionTick } from './net/client/clientActions.js';
+import { clientEntitiesTick } from './net/client/clientEntities.js';
 import { particleArray, particleAct } from './particle.js';
 import type { PlayerInputState } from '../../shared/netProtocol.js';
 import { checkEventBus } from '../others/eventFunctionUser.js';

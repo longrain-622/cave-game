@@ -3,7 +3,7 @@ import type {
     LanPlayerProfileEntry,
     LanPlayerState,
     NetRole,
-} from '../../shared/netProtocol.js';
+} from '../../../shared/netProtocol.js';
 
 let role: NetRole = 'single';
 let sessionId: string | null = null;

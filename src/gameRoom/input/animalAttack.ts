@@ -5,8 +5,8 @@ import { mouse } from '../mouse.js';
 import { animalArray } from '../animals/animalIds.js';
 import { animalInjured } from '../animals/instance/generic.js';
 import { eventBus } from '../others/eventBus.js';
-import { isClient } from '../session.js';
-import { clientAttackAnimal } from '../net/clientActions.js';
+import { isClient } from '../multiplayer/session.js';
+import { clientAttackAnimal } from '../net/client/clientActions.js';
 
 function onClick(): void {
     if (mouse.can_use) { // 攻击动物
