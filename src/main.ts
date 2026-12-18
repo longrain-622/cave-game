@@ -19,11 +19,11 @@ async function ensureGameLoaded(): Promise<void> {
 
     // 客户端必须在全部游戏模块（尤其 offsetElements）加载完成后再开始消费网络事件。
     if (isClient()) {
-        const netModule = await import('./gameRoom/net/clientNet.js');
+        const netModule = await import('./gameRoom/net/client/clientNet.js');
         netModule.startClientNet();
         const actionsModule = await import('./gameRoom/net/client/clientActions.js');
         actionsModule.startClientActions();
-        const entitiesModule = await import('./gameRoom/net/clientEntities.js');
+        const entitiesModule = await import('./gameRoom/net/client/clientEntities.js');
         entitiesModule.startClientEntities();
     }
 

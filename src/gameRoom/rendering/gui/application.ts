@@ -3,7 +3,7 @@
 import * as PIXI from 'pixi.js';
 import { room } from '../../../constants/generic.js';
 import { ensureAssetsInit } from '../../../constants/pixiAssets.js';
-import { gameRoom } from '../rendering.js';
+import { gameCanvasContainer } from '../rendering.js';
 import { initTouchButtons } from './gameGUI/mobileTouch.js';
 
 function createGuiApp(): PIXI.Application {
@@ -126,7 +126,7 @@ async function main(): Promise<void> {
     await PIXI.Assets.load('/assets/fonts/unifont.ttf');
     initTouchButtons(guiApp);
     await buttonTextures.init();
-    if (gameRoom) {gameRoom.appendChild(guiApp.view as HTMLCanvasElement);}
+    if (gameCanvasContainer) {gameCanvasContainer.appendChild(guiApp.view as HTMLCanvasElement);}
     else {console.log('GUI application init failure.');}
 }
 await main();

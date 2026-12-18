@@ -56,7 +56,7 @@ export let renderFPS: number = 0;
 export const blockTextures: Record<number | string, PIXI.Texture> = {};
 
 export let app: PIXI.Application;
-export let gameRoom: Element | null;
+export let gameCanvasContainer: Element | null = null;
 let worldContainer: PIXI.Container;
 let tileSprites: PIXI.Sprite[] = [];
 let cursorSprite: PIXI.Graphics;
@@ -73,7 +73,10 @@ function sliceAtlas(
     const cols: number = Math.floor(baseTexture.width / frameSize);
     const x: number = (index % cols) * frameSize;
     const y: number = Math.floor(index / cols) * frameSize;
-    return new PIXI.Texture(baseTexture, new PIXI.Rectangle(x, y, frameSize, frameSize));
+    return new PIXI.Texture(
+        baseTexture,
+        new PIXI.Rectangle(x, y, frameSize, frameSize)
+    );
 }
 
 function initApp(): void {
@@ -99,9 +102,9 @@ function initApp(): void {
 
     initSkyContainer(app.stage); // 天空图层
 
-    gameRoom = apiMethod.select('.GameRoom');
-    if (gameRoom) {
-        gameRoom.appendChild(app.view as HTMLCanvasElement);
+    gameCanvasContainer = apiMethod.select('.gameCanvasContainer');
+    if (gameCanvasContainer) {
+        gameCanvasContainer.appendChild(app.view as HTMLCanvasElement);
     }
 }
 
